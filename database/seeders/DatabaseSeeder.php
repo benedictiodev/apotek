@@ -349,7 +349,7 @@ class DatabaseSeeder extends Seeder
         User::query()->updateOrCreate(
             [
                 'name' => 'Admin Apotek Cijeruk',
-                'email' => 'adminadminapotekcijeruk@mail.com',
+                'email' => 'adminapotekcijeruk@mail.com',
             ],
             [
                 'name' => 'Admin Apotek Cijeruk',
