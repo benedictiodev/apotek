@@ -45,17 +45,17 @@ class DatabaseSeeder extends Seeder
 
         User::query()->updateOrCreate(
             [
-                'name' => 'Admin',
-                'email' => 'admin@mail.com',
+                'name' => 'AdminCresca',
+                'email' => 'admincresca@mail.com',
             ],
             [
-                'name' => 'Admin',
-                'email' => 'admin@mail.com',
+                'name' => 'AdminCresca',
+                'email' => 'admincresca@mail.com',
                 'password' => Hash::make("admin123"),
                 'is_owner' => 1,
                 'is_management' => 0,
                 'company_id' => $company->id,
-                'username' => 'admin',
+                'username' => 'admincresca',
                 'address' => 'Jalan Admin No 100',
                 'phone_number' => '08123456789',
             ]
@@ -326,6 +326,79 @@ class DatabaseSeeder extends Seeder
 
         foreach ($employees as $key => $value) {
             MasterEmployee::query()->updateOrCreate($value[0], $value[1]);
+        }
+
+
+        $companyApotekCijeruk = Company::query()->updateOrCreate(
+            [
+                "name" => "Apotek Bojongsari Farma",
+                "type_subscription" => "free",
+            ],
+            [
+                "name" => "Apotek Bojongsari Farma",
+                "type_subscription" => "free",
+                'address' => 'cijeruk no 8 RT 003 , Rw 006, bojongsari , kec Bojongsoang , Kabupaten bandung , JAWA BARAT',
+                'phone_number' => '081214193010',
+                "subscription_fee" => 100000,
+                "expired_date" => "2030-01-01 00:00:00",
+                "grace_days_ended_at" => "2030-01-07 00:00:00",
+                "settings_printer" => "Eppos 58mm",
+            ]
+        );
+
+        User::query()->updateOrCreate(
+            [
+                'name' => 'Admin Apotek Cijeruk',
+                'email' => 'adminadminapotekcijeruk@mail.com',
+            ],
+            [
+                'name' => 'Admin Apotek Cijeruk',
+                'email' => 'adminapotekcijeruk@mail.com',
+                'password' => Hash::make("admin123"),
+                'is_owner' => 1,
+                'is_management' => 0,
+                'company_id' => $companyApotekCijeruk->id,
+                'username' => 'adminapotekcijeruk',
+                'address' => 'Jalan Admin No 100',
+                'phone_number' => '08123456789',
+            ]
+        );
+
+        $payment_methods_apotek = [
+            [
+                [
+                    "name" => "TUNAI",
+                    "company_id" => $companyApotekCijeruk->id,
+                ],
+                [
+                    "name" => "TUNAI",
+                    "company_id" => $companyApotekCijeruk->id,
+                ],
+            ],
+            [
+                [
+                    "name" => "QRIS",
+                    "company_id" => $companyApotekCijeruk->id,
+                ],
+                [
+                    "name" => "QRIS",
+                    "company_id" => $companyApotekCijeruk->id,
+                ],
+            ],
+            [
+                [
+                    "name" => "TRANSFER",
+                    "company_id" => $companyApotekCijeruk->id,
+                ],
+                [
+                    "name" => "TRANSFER",
+                    "company_id" => $companyApotekCijeruk->id,
+                ],
+            ],
+        ];
+
+        foreach ($payment_methods_apotek as $key => $value) {
+            MasterPaymentMethod::query()->updateOrCreate($value[0], $value[1]);
         }
     }
 }

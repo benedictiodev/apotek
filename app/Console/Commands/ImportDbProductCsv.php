@@ -8,6 +8,8 @@ use App\Models\MasterSupplier;
 use App\Models\MasterUom;
 use App\Models\Product;
 use App\Models\ProductDetail;
+use App\Models\ProductStock;
+use App\Models\ProductSupplier;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -22,7 +24,7 @@ class ImportDbProductCsv extends Command
      */
     public function handle()
     {
-        $filePath = storage_path('app/import/dbarang.csv');
+        $filePath = storage_path('app/import/dobat.csv');
 
         if (! file_exists($filePath)) {
             $this->error("File tidak ditemukan: {$filePath}");
@@ -97,12 +99,12 @@ class ImportDbProductCsv extends Command
                 ]);
             }
 
-            $masterBaseUomIten = MasterUom::where('name', $row['satuan_dasar'])
+            $masterBaseUomIten = MasterUom::where('name', $row['satuan_1'] == '' ? 'Pcs' : $row['satuan_1'])
                 ->where('company_id', $companyId)
                 ->first();
             if (!$masterBaseUomIten) {
                 $masterBaseUomIten = MasterUom::create([
-                    'name' => $row['satuan_dasar'],
+                    'name' => $row['satuan_1'] == '' ? 'Pcs' : $row['satuan_1'],
                     'company_id' => $companyId,
                 ]);
             }
@@ -128,30 +130,47 @@ class ImportDbProductCsv extends Command
                 'product_category_id' => $masterProductCategoryItem->id,
                 'base_uom_id' => $masterBaseUomIten->id,
                 'purchase_price' => (int) str_replace('.', '', $row['harga_beli']),
-                'stock' => $row['stok'],
                 'stock_minimal' => ($row['stok_min'] && $row['stok_min'] != '-' && $row['stok_min'] != '0' && $row['stok_min'] != '' ? $row['stok_min'] : 0),
                 'location' => $row->lokasi ?? '',
-                'expired_date' => ($row['expired'] && $row['expired'] != '-' && $row['expired'] != '0' && $row['expired'] != '') ? $row['expired'] : null,
-                'supplier_id' => $supplierId,
                 'company_id' => $companyId,
             ]);
 
-            $satuan = [1, 2, 3];
+            if ($supplierId) {
+                $haveSupplierProduct = ProductSupplier::where('supplier_id', $supplierId)->where('product_id', $storeProduct->id)->first();
+                if (! $haveSupplierProduct) {
+                    $storeProductSupplier = ProductSupplier::create([
+                        'supplier_id' => $supplierId,
+                        'product_id' => $storeProduct->id
+                    ]);
+                }
+            }
+
+            ProductStock::create([
+                'product_id' => $storeProduct->id,
+                'batch' => 'batch',
+                'stock' => $row['stok'],
+                'expired_date' => ($row['expired'] && $row['expired'] != '-' && $row['expired'] != '0' && $row['expired'] != '') ? $row['expired'] : null,
+            ]);
+
+            $satuan = [1, 2, 3, 4];
             foreach ($satuan as $item) {
-                if ($row['satuan_' . $item] && ($row['satuan_' . $item] != '' && $row['satuan_' . $item] != '-')) {
-                    $masterUomIten = MasterUom::where('name', $row['satuan_' . $item])
+                if (
+                    ($row['satuan_' . $item] && ($row['satuan_' . $item] != '' && $row['satuan_' . $item] != '-')) ||
+                    $item == 1
+                ) {
+                    $masterUomIten = MasterUom::where('name', $row['satuan_' . $item] == '' ? 'Pcs' : $row['satuan_' . $item])
                         ->where('company_id', $companyId)
                         ->first();
                     if (!$masterUomIten) {
                         $masterUomIten = MasterUom::create([
-                            'name' => $row['satuan_dasar'],
+                            'name' => $row['satuan_' . $item] == '' ? 'Pcs' : $row['satuan_' . $item],
                             'company_id' => $companyId,
                         ]);
                     }
                     $storeDetail = ProductDetail::create([
                         'uom_id' => $masterUomIten->id,
                         'price' => (int) str_replace('.', '', $row['harga_jual_' . $item]),
-                        'contains' => $row['isi_' . $item],
+                        'contains' => $row['isi_' . $item] == '' ? 1 : $row['isi_' . $item],
                         'discount' => $row['diskon_' . $item] ?? 0,
                         'product_id' => $storeProduct->id,
                     ]);
