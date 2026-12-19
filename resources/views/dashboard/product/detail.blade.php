@@ -126,7 +126,7 @@
                             <div>{{ $item->contains }}</div>
                           </td>
                           <td class="whitespace-nowrap p-4 font-semibold text-gray-500">
-                            <div>{{ number_format(($dataDetail[0]?->price ?? 0), 0, ',', '.') }}</div>
+                            <div>{{ number_format(($item->price ?? 0), 0, ',', '.') }}</div>
                           </td>
                           <td class="whitespace-nowrap p-4 font-semibold text-gray-500">
                             <div>

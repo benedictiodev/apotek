@@ -32,7 +32,10 @@ class ProductController extends Controller
             ->leftJoin('master_uom', 'products.base_uom_id', 'master_uom.id')
             ->leftJoin('master_product_categories', 'products.product_category_id', 'master_product_categories.id')
             ->where('products.company_id', Auth::user()->company_id)
-            ->where("products.name", "like", "%$request->search%")
+            ->where(function($query) use($request) {
+                $query->where("products.name", "like", "%$request->search%")
+                    ->orWhere("products.code", "like", "%$request->search%");
+            })
             ->paginate(10);
 
         $productIds = $data->pluck('id');
