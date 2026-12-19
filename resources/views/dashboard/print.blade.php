@@ -17,14 +17,9 @@
     </style>
 </head>
 
-{{-- <pre>
-    {{ json($order, JSON_PRETTY_PRINT) }}
-</pre> --}}
-
 <body class="box-border text-sm/4 w-[58mm] mx-auto font-mono">
-    <p class="text-base font-semibold text-center">PHARMACY CRESCA</p>
-    <p class="text-center">Jalan Cresca By Benedictiodev No 22 RT 003 RW 006 Desa Bojongsari, Kec.
-        Bojongsoang, Kab. Bandung 40375</p>
+    <p class="text-base font-semibold text-center">{{ Auth::user()->company->name }}</p>
+    <p class="text-center capitalize text-xs">{{ Auth::user()->company->address }}</p>
 
     <hr class="border-t border-black border-dashed my-1.5" />
 
@@ -120,7 +115,7 @@
     <hr class="border-t border-black border-dashed my-1.5" />
 
     <p class="font-semibold text-center">TERIMA KASIH</p>
-    <p class="text-xs text-center">Telah Belanja Di Pharmacy Cresca</p>
+    <p class="text-xs text-center">Telah Belanja Di {{ Auth::user()->company->name }}</p>
     <p class="text-xs text-center">Barang yang sudah dibeli tidak dapat di kembalikan/tukar.</p>
     <p class="text-center mt-2">Support by Cresca</p>
 
