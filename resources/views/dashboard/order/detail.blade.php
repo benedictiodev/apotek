@@ -20,16 +20,23 @@
                 </ol>
             </nav>
             <h1 class="text-xl font-semibold text-gray-900 sm:text-2xl mb-4">Detail Data Order</h1>
-            <a href="{{ route('dashboard.order.list') }}"
-                class="w-fit shadow-lg justify-center rounded-lg bg-slate-400 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300">
-                Kembali
-            </a>
+            <div class="flex justify-between items-center">
+                <a href="{{ route('dashboard.order.list') }}"
+                    class="w-fit shadow-lg justify-center rounded-lg bg-slate-400 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300">
+                    Kembali
+                </a>
+                <button type="button"
+                    class="text-white bg-success box-border border border-transparent hover:bg-success-strong focus:ring-4 focus:ring-success-medium shadow-xs font-medium leading-5 rounded-full text-sm px-5 py-1.5 focus:outline-none"
+                    onclick="print()">
+                    Cetak Struk
+                </button>
+            </div>
         </div>
 
         <div class="p-4 bg-white rounded-lg shadow-lg 2xl:col-span-2 sm:p-6">
             <div class="mb-4">
                 <div class="mb-4 flex justify-between">
-                    
+
                 </div>
 
                 <div class="space-y-2">
@@ -40,24 +47,29 @@
                                     <table class="table-fixed divide-y divide-gray-200 w-full">
                                         <thead class="divide-y divide-gray-200">
                                             <tr class="bg-sky-300">
-                                                <td colspan="4" class="p-4 text-center text-lg font-bold uppercase text-white"> ID Order
+                                                <td colspan="4"
+                                                    class="p-4 text-center text-lg font-bold uppercase text-white"> ID Order
                                                     {{ $orders->id_order }}</td>
                                             </tr>
                                             <tr>
-                                                <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Kasir</th>
+                                                <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Kasir
+                                                </th>
                                                 <td class="p-4 text-sm font-normal text-gray-900">
                                                     {{ $orders->User->name }}</td>
 
-                                                <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Waktu</th>
+                                                <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Waktu
+                                                </th>
                                                 <td class="p-4 text-sm font-normal text-gray-900">
                                                     {{ $orders->date_time }}</td>
                                             </tr>
                                             <tr>
-                                                <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Pelanggan</th>
+                                                <th class="p-4 text-left text-base font-bold uppercase text-gray-500">
+                                                    Pelanggan</th>
                                                 <td class="p-4 text-sm font-normal text-gray-900">
-                                                    {{ $orders->Customer ?  $orders->Customer->name : '-' }}</td>
+                                                    {{ $orders->Customer ? $orders->Customer->name : '-' }}</td>
 
-                                                <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Total Pembayaran</th>
+                                                <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Total
+                                                    Pembayaran</th>
                                                 <td class="p-4 text-sm font-normal text-gray-900">
                                                     {{ format_rupiah($orders->total_payment) }}</td>
                                             </tr>
@@ -157,11 +169,12 @@
                                             <tr>
                                                 <td class="text-start p-2 text-base font-bold uppercase text-white">
                                                     {{ count($orders->Orders) }} item</td>
-                                                <td colspan="5" class="text-end p-2 text-base font-bold uppercase text-white">Total
-                                            </td>
+                                                <td colspan="5"
+                                                    class="text-end p-2 text-base font-bold uppercase text-white">Total
+                                                </td>
                                                 <td class="text-end p-2 text-base font-bold uppercase text-white">
                                                     {{ format_rupiah($orders->total_price_item) }}</td>
-                                                </tr>
+                                            </tr>
                                             {{-- <tr>
                                                 <td colspan="6" class="text-end p-2 text-base font-bold uppercase text-white">
                                                     Diskon</td>
@@ -175,19 +188,22 @@
                                                     {{ format_rupiah($orders->total_tax) }}</td>
                                             </tr> --}}
                                             <tr>
-                                                <td colspan="6" class="text-end p-2 text-base font-bold uppercase text-white">
+                                                <td colspan="6"
+                                                    class="text-end p-2 text-base font-bold uppercase text-white">
                                                     Total Pembayaran</td>
                                                 <td class="text-end p-2 text-base font-bold uppercase text-white">
                                                     {{ format_rupiah($orders->total_payment) }}</td>
                                             </tr>
                                             <tr>
-                                                <td colspan="6" class="text-end p-2 text-base font-bold uppercase text-white">
+                                                <td colspan="6"
+                                                    class="text-end p-2 text-base font-bold uppercase text-white">
                                                     {{ $orders->payment_method }}</td>
                                                 <td class="text-end p-2 text-base font-bold uppercase text-white">
                                                     {{ format_rupiah($orders->payment) }}</td>
                                             </tr>
                                             <tr>
-                                                <td colspan="6" class="text-end p-2 text-base font-bold uppercase text-white">
+                                                <td colspan="6"
+                                                    class="text-end p-2 text-base font-bold uppercase text-white">
                                                     Kembalian</td>
                                                 <td class="text-end p-2 text-base font-bold uppercase text-white">
                                                     {{ format_rupiah($orders->change) }}</td>
@@ -202,6 +218,7 @@
             </div>
         </div>
     </div>
+    <iframe id="printFrame" data-src="{{ route('dashboard.order.print', request()->id) }}" style="display:none;"></iframe>
 @endsection
 
 @push('script')
@@ -216,6 +233,18 @@
             previewImage.classList.add("h-64")
             previewImage.classList.add("mb-2")
             previewImage.style.display = "block"
+        }
+
+
+        function print() {
+            const iframe = document.getElementById('printFrame');
+
+            iframe.onload = function() {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            };
+
+            iframe.src = iframe.dataset.src;
         }
     </script>
 @endpush
