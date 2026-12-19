@@ -17,7 +17,7 @@
             <button type="button"
               class="flex sidebar_base group  p-2 {{ str_contains(Request::route()->getName(), 'dashboard.product') ? 'active_sidebar' : '' }}"
               aria-controls="dropdown-product" data-collapse-toggle="dropdown-product">
-              <x-fas-money-bill class="w-6 h-6 text-gray-500 transition duration-75 mr-1 {{ str_contains(Request::route()->getName(), 'dashboard.product') ? 'text-white' : '' }}" />
+              <x-fas-pills class="w-6 h-6 text-gray-500 transition duration-75 mr-1 {{ str_contains(Request::route()->getName(), 'dashboard.product') ? 'text-white' : '' }}" />
               <span class="flex-1 ml-3 text-left whitespace-nowrap" sidebar-toggle-item>Produk</span>
               <x-fas-chevron-down
                 class="w-4 h-4 text-gray-500 transition duration-75 mr-1 {{ str_contains(Request::route()->getName(), 'dashboard.product') ? 'text-white' : '' }}" />
@@ -45,6 +45,7 @@
             'keuangan-arus kas harian-lihat', 
             'keuangan-arus kas bulanan-lihat'
           ]) --}}
+          @if (Auth::user()->is_owner)
             <li>
               <button type="button"
                 class="flex sidebar_base group  p-2 {{ str_contains(Request::route()->getName(), 'dashboard.finance.') ? 'active_sidebar' : '' }}"
@@ -82,6 +83,7 @@
                 {{-- @endcanany --}}
               </ul>
             </li>
+          @endif
           {{-- @endcanany --}}
           {{-- END FINANCE --}}
 

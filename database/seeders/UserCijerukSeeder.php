@@ -58,17 +58,17 @@ class UserCijerukSeeder extends Seeder
 
         User::query()->updateOrCreate(
             [
-                'name' => 'kasir1',
-                'email' => 'kasir1@mail.com',
+                'name' => 'Gina',
+                'email' => 'gina@mail.com',
             ],
             [
-                'name' => 'kasir1',
-                'email' => 'kasir1@mail.com',
+                'name' => 'Gina',
+                'email' => 'gina@mail.com',
                 'password' => Hash::make("password"),
                 'is_owner' => 0,
                 'is_management' => 0,
                 'company_id' => $companyApotekCijeruk->id,
-                'username' => 'kasir1',
+                'username' => 'gina',
                 'address' => 'Jalan Admin No 100',
                 'phone_number' => '08123456789',
             ]
@@ -76,17 +76,17 @@ class UserCijerukSeeder extends Seeder
 
         User::query()->updateOrCreate(
             [
-                'name' => 'kasir2',
-                'email' => 'kasir2@mail.com',
+                'name' => 'Tiara',
+                'email' => 'tiara@mail.com',
             ],
             [
-                'name' => 'kasir2',
-                'email' => 'kasir2@mail.com',
+                'name' => 'Tiara',
+                'email' => 'tiara@mail.com',
                 'password' => Hash::make("password"),
                 'is_owner' => 0,
                 'is_management' => 0,
                 'company_id' => $companyApotekCijeruk->id,
-                'username' => 'kasir2',
+                'username' => 'tiara',
                 'address' => 'Jalan Admin No 100',
                 'phone_number' => '08123456789',
             ]
@@ -94,17 +94,17 @@ class UserCijerukSeeder extends Seeder
 
         User::query()->updateOrCreate(
             [
-                'name' => 'kasir3',
-                'email' => 'kasir3@mail.com',
+                'name' => 'Gadis',
+                'email' => 'gadis@mail.com',
             ],
             [
-                'name' => 'kasir3',
-                'email' => 'kasir3@mail.com',
+                'name' => 'Gadis',
+                'email' => 'gadis@mail.com',
                 'password' => Hash::make("password"),
                 'is_owner' => 0,
                 'is_management' => 0,
                 'company_id' => $companyApotekCijeruk->id,
-                'username' => 'kasir3',
+                'username' => 'gadis',
                 'address' => 'Jalan Admin No 100',
                 'phone_number' => '08123456789',
             ]
