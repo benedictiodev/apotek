@@ -27,14 +27,14 @@
           Kembali
         </a>
         <div class="flex justify-between items-center">
-          <a href="{{ route('dashboard.product.master.edit', ['id' => request()->route('id')]) }}"
-            class="mr-2 w-fit shadow-lg justify-center rounded-lg bg-yellow-400 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300">
-            Perbaharui Produk
+          <a href="{{ route('dashboard.product.master.edit-stock', ['id' => request()->route('id')]) }}"
+            class="mr-2 w-fit shadow-lg justify-center rounded-lg bg-sky-500 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-sky-700 focus:outline-none focus:ring-4 focus:ring-sky-300">
+            Perbarui Stok Produk
           </a>
-          {{-- <a href="{{ route('dashboard.product') }}"
-            class="w-fit shadow-lg justify-center rounded-lg bg-yellow-400 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300">
-            Edit Supplier
-          </a> --}}
+          <a href="{{ route('dashboard.product.master.edit', ['id' => request()->route('id')]) }}"
+            class="w-fit shadow-lg justify-center rounded-lg bg-yellow-400 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-yellow-500 focus:outline-none focus:ring-4 focus:ring-yellow-300">
+            Perbarui Produk
+          </a>
         </div>
       </div>
     </div>

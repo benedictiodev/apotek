@@ -141,7 +141,7 @@ class ProductController extends Controller
                         'product_id' => $store->id,
                         'product_stock_id' => $storeStock->id,
                         'user_id' => Auth::id(),
-                        'type' => 'MANUAL_UPDATE',
+                        'type' => 'MANUAL_ADJUSTMENT',
                         'qty_change' => $request->stock[$key] ?? 0,
                         'balance_after' => $request->stock[$key] ?? 0,
                         'reference_type' => Product::class,
@@ -644,6 +644,152 @@ class ProductController extends Controller
         } catch (Exception $error) {
             DB::rollBack();
             return redirect()->route('dashboard.product.purchase.show', ['id' => $id])->with('failed', "Gagal konfirmasi pembelian produk");
+        }
+    }
+
+    public function editStock($id)
+    {
+        $data = Product::query()
+            ->with(['Category', 'BaseUom'])
+            ->where('company_id', Auth::user()->company_id)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        $stockDetail = ProductStock::query()
+            ->where('product_id', $data->id)
+            ->orderBy('expired_date', 'asc')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        return view('dashboard.product.edit-stock', [
+            'data' => $data,
+            'stockDetail' => $stockDetail,
+        ]);
+    }
+
+    public function updateStock(Request $request, $id)
+    {
+        $product = Product::query()
+            ->where('company_id', Auth::user()->company_id)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        $request->validate([
+            'batch' => 'nullable|array',
+            'batch.*' => 'nullable|string|max:255',
+            'stock' => 'nullable|array',
+            'stock.*' => 'nullable|numeric|min:0',
+            'expired_date' => 'nullable|array',
+            'expired_date.*' => 'nullable|date',
+            'stock_id' => 'nullable|array',
+            'stock_id.*' => 'nullable|integer',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            $stockIds = $request->input('stock_id', []);
+            $batches = $request->input('batch', []);
+            $stocks = $request->input('stock', []);
+            $expiredDates = $request->input('expired_date', []);
+
+            $rowCount = max(count($batches), count($stocks), count($expiredDates), count($stockIds));
+
+            for ($i = 0; $i < $rowCount; $i++) {
+                $stockId = $stockIds[$i] ?? null;
+                $batch = trim((string) ($batches[$i] ?? ''));
+                $stockValue = $stocks[$i] ?? null;
+                $expiredDate = $expiredDates[$i] ?? null;
+
+                // Skip completely empty rows
+                if ($batch === '' && ($stockValue === null || $stockValue === '') && empty($expiredDate) && empty($stockId)) {
+                    continue;
+                }
+
+                // For filled rows, require key fields
+                if ($batch === '' || $stockValue === null || $stockValue === '' || empty($expiredDate)) {
+                    throw ValidationException::withMessages([
+                        'batch' => 'Batch, stok, dan tanggal kadaluarsa wajib diisi pada setiap baris yang digunakan.',
+                    ]);
+                }
+
+                $stockValue = (float) $stockValue;
+
+                if (!empty($stockId)) {
+                    $existing = ProductStock::where('id', $stockId)
+                        ->where('product_id', $product->id)
+                        ->first();
+
+                    if ($existing) {
+                        $oldStock = (float) $existing->stock;
+                        $existing->update([
+                            'batch' => $batch,
+                            'stock' => $stockValue,
+                            'expired_date' => $expiredDate,
+                        ]);
+
+                        $diff = $stockValue - $oldStock;
+                        if ($diff != 0.0) {
+                            StockLog::create([
+                                'product_id' => $product->id,
+                                'product_stock_id' => $existing->id,
+                                'user_id' => Auth::id(),
+                                'type' => 'MANUAL_ADJUSTMENT',
+                                'qty_change' => $diff,
+                                'balance_after' => $stockValue,
+                                'reference_type' => Product::class,
+                                'reference_id' => $product->id,
+                                'note' => 'Perbarui batch/stok produk',
+                            ]);
+                        } elseif ($existing->wasChanged(['batch', 'expired_date'])) {
+                            StockLog::create([
+                                'product_id' => $product->id,
+                                'product_stock_id' => $existing->id,
+                                'user_id' => Auth::id(),
+                                'type' => 'MANUAL_ADJUSTMENT',
+                                'qty_change' => 0,
+                                'balance_after' => $stockValue,
+                                'reference_type' => Product::class,
+                                'reference_id' => $product->id,
+                                'note' => 'Perbarui batch/tanggal kadaluarsa produk',
+                            ]);
+                        }
+
+                        continue;
+                    }
+                }
+
+                $newStock = ProductStock::create([
+                    'batch' => $batch,
+                    'stock' => $stockValue,
+                    'expired_date' => $expiredDate,
+                    'product_id' => $product->id,
+                ]);
+
+                StockLog::create([
+                    'product_id' => $product->id,
+                    'product_stock_id' => $newStock->id,
+                    'user_id' => Auth::id(),
+                    'type' => 'MANUAL_ADJUSTMENT',
+                    'qty_change' => $stockValue,
+                    'balance_after' => $stockValue,
+                    'reference_type' => Product::class,
+                    'reference_id' => $product->id,
+                    'note' => 'Tambah batch/stok produk',
+                ]);
+            }
+
+            DB::commit();
+            return redirect()->route('dashboard.product.master.detail', ['id' => $product->id])
+                ->with('success', 'Berhasil memperbarui stok produk');
+        } catch (ValidationException $e) {
+            throw $e;
+            DB::rollBack();
+            return redirect()->back()->withErrors($e->errors())->withInput();
+        } catch (Exception $error) {
+            DB::rollBack();
+            throw $error;
+            return redirect()->back()->with('failed', 'Gagal memperbarui stok produk')->withInput();
         }
     }
 }
