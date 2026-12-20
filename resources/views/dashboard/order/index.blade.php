@@ -68,7 +68,7 @@
         <div class="overflow-x-auto">
           <div class="inline-block min-w-full align-middle">
             <div class="overflow-hidden shadow rounded-t-lg">
-              <table class="min-w-full table-fixed divide-y divide-gray-200">
+              <table class="min-w-max w-full table-auto divide-y divide-gray-200">
                 <thead class="bg-sky-300">
                   <tr>
                     <th scope="col" class="p-4">
@@ -87,6 +87,14 @@
                     <th scope="col" class="p-4 text-left text-base font-bold uppercase text-white">
                       Kasir
                     </th>
+                    @if ($isSupplier)
+                      <th scope="col" class="p-4 text-left text-base font-bold uppercase text-white">
+                        Pelanggan
+                      </th>
+                      <th scope="col" class="p-4 text-left text-base font-bold uppercase text-white">
+                        Jatuh Tempo
+                      </th>
+                    @endif
                     <th scope="col" class="p-4 text-left text-base font-bold uppercase text-white">
                       Metode Pembayaran
                     </th>
@@ -120,6 +128,16 @@
                         <p class="text-sm font-normal text-gray-900">{{ $item->User->name }}
                         </p>
                       </td>
+                      @if ($isSupplier)
+                        <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
+                          <p class="text-sm font-normal text-gray-900">{{ $item->Customer?->name ?? '-' }}
+                          </p>
+                        </td>
+                        <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
+                          <p class="text-sm font-normal text-gray-900">{{ $item->due_date ?? '-' }}
+                          </p>
+                        </td>
+                      @endif
                       <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                         <p class="text-sm font-normal text-gray-900">{{ $item->payment_method }}
                         </p>
@@ -154,18 +172,17 @@
                     </tr>
                   @empty
                     <tr>
-                      <td class="text-center text-base font-light p-4" colspan="8">Data Kosong</td>
+                      <td class="text-center text-base font-light p-4" colspan="{{ $isSupplier ? 9 : 8 }}">Data Kosong</td>
                     </tr>
                   @endforelse
                 </tbody>
                 <tfoot class="bg-sky-300">
                   <tr>
-                    <th scope="col" colspan="2s"
+                    <th scope="col" colspan="{{ $isSupplier ? 7 : 5 }}"
                       class="p-4 text-left text-base font-bold uppercase text-white">
                       Jumlah Total
                     </th>
-                    <th scope="col" colspan="4"
-                      class="p-4 text-right text-base font-bold uppercase text-white">
+                    <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">
                       {{ format_rupiah($total) }}
                     </th>
                     <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">

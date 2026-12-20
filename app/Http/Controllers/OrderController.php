@@ -39,7 +39,10 @@ class OrderController extends Controller
             $periode = $request->periode;
         }
 
-        $data = Order::where('date_time', 'like', $periode . '%')
+        $isSupplier = Auth::user()->company?->isSupplier() ?? false;
+
+        $data = Order::with('Customer')
+            ->where('date_time', 'like', $periode . '%')
             ->where("company_id", Auth::user()->company_id)
             ->where("status", "done")
             ->orderBy('date_time');
@@ -52,6 +55,7 @@ class OrderController extends Controller
         return view('dashboard.order.index', [
             'data' => $data->paginate(10),
             'total' => $total,
+            'isSupplier' => $isSupplier,
         ]);
     }
 
@@ -65,15 +69,20 @@ class OrderController extends Controller
             ->where('company_id', Auth::user()->company_id)
             ->get();
 
+        $isSupplier = Auth::user()->company?->isSupplier() ?? false;
+
         return view('dashboard.order.create', [
             'customers' => $customers,
             'paymentMethod' => $paymentMethod,
+            'isSupplier' => $isSupplier,
         ]);
     }
 
     public function store(Request $request)
     {
         try {
+            $isSupplier = Auth::user()->company?->isSupplier() ?? false;
+
             $validate = $request->validate([
                 'total_price_item' => 'required',
                 'discounts' => 'required',
@@ -82,6 +91,7 @@ class OrderController extends Controller
                 'payment' => 'required',
                 'change' => 'required',
                 'payment_method' => 'required',
+                'due_date' => $isSupplier ? 'required|date' : 'nullable|date',
                 'is_print' => 'nullable|integer|in:0,1',
             ]);
 
@@ -109,6 +119,11 @@ class OrderController extends Controller
                 $fixAmount = $amount - $totalDiscountOrder;
                 $basePrice = $dataProduct->purchase_price & $quantityOnBaseUom;
 
+                // Order supplier memakai diskon per produk yang diinput user, bukan diskon master produk.
+                $supplierDiscount = $isSupplier ? (float) ($request->supplier_discount[$key] ?? 0) : null;
+                $totalSupplierDiscount = $isSupplier ? $totalPrice * $supplierDiscount / 100 : null;
+                $productDiscount = $isSupplier ? 0 : ($request->discount[$key] ?? 0);
+
                 $InsertToOrderDetail[] = [
                     'product_id' => $item,
                     'product_detail_id' => $request->product_detail_id[$key],
@@ -118,8 +133,10 @@ class OrderController extends Controller
                     'price' => (int) str_replace('.', '', $request->price[$key]),
                     'quantity' => $request->quantity[$key],
                     'total_price' => $totalPrice,
-                    'discount' => $request->discount[$key] ?? 0,
-                    'total_discount' => $totalPrice * ($request->discount[$key] ?? 0) / 100,
+                    'discount' => $productDiscount,
+                    'total_discount' => $totalPrice * $productDiscount / 100,
+                    'supplier_discount' => $supplierDiscount,
+                    'total_supplier_discount' => $totalSupplierDiscount,
                     'amount' => $amount,
                     'discount_order' => $validate['discounts'] ?? 0,
                     'total_discount_order' => $totalDiscountOrder,
@@ -144,6 +161,7 @@ class OrderController extends Controller
                 'customer_id' => $request->customer_id ?? null,
                 'cashier_id' => Auth::user()->id,
                 'date_time' => now(),
+                'due_date' => $isSupplier ? $validate['due_date'] : null,
                 'total_price_item' => (int) str_replace('.', '', $validate['total_price_item']),
                 'discount' => $validate['discounts'] ?? 0,
                 'total_discount' => (int) str_replace('.', '', $request->total_discounts ?? 0),
