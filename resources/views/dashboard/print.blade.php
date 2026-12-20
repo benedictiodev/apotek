@@ -36,6 +36,11 @@
                 <td>{{ $order->created_at }}</td>
             </tr>
             <tr>
+                <td class="text-left">Kasir</td>
+                <td class="px-2">:</td>
+                <td>{{ $order->User->name }}</td>
+            </tr>
+            <tr>
                 <td class="text-left">Pemb.</td>
                 <td class="px-2">:</td>
                 <td>{{ $order->payment_method }}</td>
