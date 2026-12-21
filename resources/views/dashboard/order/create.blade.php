@@ -276,7 +276,7 @@
                                         <label class="mb-2 flex items-center gap-3 text-sm font-medium text-gray-900">
                                             <input type="checkbox" name="is_print" value="1" id="is_print"
                                                 class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                            Cetak Struk
+                                            {{ $isSupplier ? 'Cetak Faktur' : 'Cetak Struk' }}
                                         </label>
                                     </div>
                                 </div>

@@ -31,7 +31,7 @@
                 <button type="button"
                     class="text-white bg-success box-border border border-transparent hover:bg-success-strong focus:ring-4 focus:ring-success-medium shadow-xs font-medium leading-5 rounded-full text-sm px-5 py-1.5 focus:outline-none"
                     onclick="print()">
-                    Cetak Struk
+                    {{ $isSupplier ? 'Cetak Faktur' : 'Cetak Struk' }}
                 </button>
             </div>
         </div>

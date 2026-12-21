@@ -247,8 +247,12 @@ class OrderController extends Controller
     public function showDetailOrder($id)
     {
         $order = Order::where('id', $id)->with(['Orders', 'Orders.Product', 'Orders.Stock', 'User', 'Customer'])->first();
+
+        $isSupplier = Auth::user()->company?->isSupplier() ?? false;
+
         return view('dashboard.order.detail', [
             'orders' => $order,
+            'isSupplier' => $isSupplier,
         ]);
     }
 
