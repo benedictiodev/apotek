@@ -50,6 +50,7 @@ Route::prefix("/dashboard")->middleware([
         Route::put("/{id}/update", [ProductController::class, 'update'])->name('dashboard.product.master.update');
         Route::get("/{id}/edit-stock", [ProductController::class, 'editStock'])->name('dashboard.product.master.edit-stock');
         Route::put("/{id}/update-stock", [ProductController::class, 'updateStock'])->name('dashboard.product.master.update-stock');
+        Route::get("/{id}/purchase-history", [ProductController::class, 'purchaseHistory'])->name('dashboard.product.master.purchase-history');
         Route::delete("/{id}", [ProductController::class, 'destroy'])->name('dashboard.product.master.delete');
         Route::get("/search", [ProductController::class, 'search'])->name('dashboard.product.search');
         Route::prefix("/purchase")->group(function () {

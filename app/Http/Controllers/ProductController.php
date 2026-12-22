@@ -629,9 +629,16 @@ class ProductController extends Controller
             $purchaseDetail = ProductPurchaseDetail::where('product_purchase_id', $id)->get();
             foreach ($purchaseDetail as $item) {
                 $productStock = ProductStock::where('id', $item->product_stok_id)->first();
-                ProductStock::where('id', $item->product_id)->update([
+                ProductStock::where('id', $item->product_stok_id)->update([
                     'stock' => $productStock->stock + $item->quantity_on_base_uom
                 ]);
+
+                if ($productPurchase->supplier_id) {
+                    ProductSupplier::firstOrCreate([
+                        'supplier_id' => $productPurchase->supplier_id,
+                        'product_id' => $item->product_id,
+                    ]);
+                }
 
                 StockLog::create([
                     'product_id' => $item->product_id,
@@ -681,6 +688,32 @@ class ProductController extends Controller
             DB::rollBack();
             return redirect()->route('dashboard.product.purchase.show', ['id' => $id])->with('failed', "Gagal konfirmasi pembelian produk");
         }
+    }
+
+    public function purchaseHistory($id)
+    {
+        $product = Product::query()
+            ->where('company_id', Auth::user()->company_id)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        $details = ProductPurchaseDetail::query()
+            ->with(['Purchase.Supplier', 'Stock'])
+            ->where('product_id', $product->id)
+            ->whereHas('Purchase', function ($query) {
+                $query->where('company_id', Auth::user()->company_id)
+                    ->where('status', 'Done');
+            })
+            ->get()
+            ->sortByDesc(function ($item) {
+                return optional($item->Purchase)->date . '-' . $item->id;
+            })
+            ->values();
+
+        return view('dashboard.product.purchase-history', [
+            'product' => $product,
+            'details' => $details,
+        ]);
     }
 
     public function editStock($id)
