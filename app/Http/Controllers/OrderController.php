@@ -258,7 +258,16 @@ class OrderController extends Controller
 
     public function printReceipt($id)
     {
-        $order = Order::query()->with(["User", "Orders", "Orders.Product"])->findOrFail($id);
+        $order = Order::query()
+            ->with(["User", "Orders", "Orders.Product", "Orders.Stock", "Customer"])
+            ->findOrFail($id);
+
+        $isSupplier = Auth::user()->company?->isSupplier() ?? false;
+
+        if ($isSupplier) {
+            return view("dashboard.print-faktur-supplier", compact("order"));
+        }
+
         return view("dashboard.print", compact("order"));
     }
 }

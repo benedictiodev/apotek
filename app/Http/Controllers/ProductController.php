@@ -60,6 +60,42 @@ class ProductController extends Controller
         ]);
     }
 
+    public function lowStock(Request $request)
+    {
+        $stockTotals = ProductStock::query()
+            ->select('product_id', DB::raw('SUM(stock) as total_stock'))
+            ->groupBy('product_id');
+
+        $data = Product::query()
+            ->select(
+                'products.id',
+                'products.code',
+                'products.name',
+                'products.stock_minimal',
+                'master_product_categories.name as category_name',
+                'master_uom.name as uom_name',
+                'products.location',
+                DB::raw('COALESCE(stock_totals.total_stock, 0) as total_stock')
+            )
+            ->leftJoin('master_uom', 'products.base_uom_id', '=', 'master_uom.id')
+            ->leftJoin('master_product_categories', 'products.product_category_id', '=', 'master_product_categories.id')
+            ->leftJoinSub($stockTotals, 'stock_totals', function ($join) {
+                $join->on('stock_totals.product_id', '=', 'products.id');
+            })
+            ->where('products.company_id', Auth::user()->company_id)
+            ->whereRaw('COALESCE(stock_totals.total_stock, 0) < products.stock_minimal')
+            ->where(function ($query) use ($request) {
+                $query->where('products.name', 'like', '%' . $request->search . '%')
+                    ->orWhere('products.code', 'like', '%' . $request->search . '%');
+            })
+            ->orderByRaw('products.stock_minimal - COALESCE(stock_totals.total_stock, 0) DESC')
+            ->paginate(10);
+
+        return view('dashboard.product.low-stock', [
+            'data' => $data
+        ]);
+    }
+
     public function create()
     {
 

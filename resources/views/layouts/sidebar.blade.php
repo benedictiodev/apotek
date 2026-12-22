@@ -33,6 +33,12 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{{ route('dashboard.product.low-stock') }}"
+                                    class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.product.low-stock') ? 'active_sidebar' : '' }}">
+                                    Stok Menipis
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{{ route('dashboard.product.purchase') }}"
                                     class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.product.purchase') ? 'active_sidebar' : '' }}">
                                     Pembelian Produk
