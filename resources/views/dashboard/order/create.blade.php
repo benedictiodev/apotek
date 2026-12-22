@@ -159,10 +159,13 @@
                                     </div>
                                     <div class="mb-3">
                                         <label for="customer_id" class="mb-2 block text-sm font-medium text-gray-900">
-                                            Nama Pelanggan
+                                            Nama Pelanggan @if ($isSupplier)
+                                                <span class="text-red-500">*</span>
+                                            @endif
                                         </label>
                                         <select id="customer_id" name="customer_id"
-                                            class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500">
+                                            class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500"
+                                            @if ($isSupplier) required @endif>
                                             <option selected value="">Pilih Pelanggan</option>
                                             @foreach ($customers as $item)
                                                 <option value="{{ $item->id }}">{{ $item->name }}</option>
@@ -742,6 +745,11 @@
 
             if (isSupplier && !$('#due_date').val()) {
                 message = 'Jatuh tempo wajib diisi untuk order supplier!';
+                condition_success = false;
+            }
+
+            if (isSupplier && !customer_id) {
+                message = 'Pelanggan wajib dipilih untuk order supplier!';
                 condition_success = false;
             }
 

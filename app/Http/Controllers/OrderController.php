@@ -29,33 +29,37 @@ class OrderController extends Controller
 
     public function index(Request $request)
     {
-        // $data = Order::query()
-        //     ->with(['User'])
-        //     ->where('company_id', Auth::user()->company_id);
-
-        $periode = Carbon::now()->format('Y-m-d');
-
-        if ($request->periode) {
-            $periode = $request->periode;
-        }
-
         $isSupplier = Auth::user()->company?->isSupplier() ?? false;
+        $isOwner = (bool) Auth::user()->is_owner;
 
-        $data = Order::with('Customer')
-            ->where('date_time', 'like', $periode . '%')
+        $data = Order::with(['Customer', 'User'])
             ->where("company_id", Auth::user()->company_id)
-            ->where("status", "done")
-            ->orderBy('date_time');
+            ->where("status", "done");
 
-        $total = 0;
-        foreach ($data->get() as $item) {
-            $total += (int)$item->total_payment;
+        // Supplier: tampilkan semua data secara default, tetapi tetap bisa difilter per hari.
+        // Non-supplier: default tetap per hari ini.
+        if ($isSupplier) {
+            if ($request->filled('periode')) {
+                $data->where('date_time', 'like', $request->periode . '%');
+            }
+        } else {
+            $periode = $request->filled('periode') ? $request->periode : Carbon::now()->format('Y-m-d');
+            $data->where('date_time', 'like', $periode . '%');
         }
+
+        if ($request->filled('q')) {
+            $data->where('id_order', 'like', '%' . $request->q . '%');
+        }
+
+        $data->orderBy('date_time', 'desc');
+
+        $total = $isOwner ? (clone $data)->sum('total_payment') : 0;
 
         return view('dashboard.order.index', [
             'data' => $data->paginate(10),
             'total' => $total,
             'isSupplier' => $isSupplier,
+            'isOwner' => $isOwner,
         ]);
     }
 
@@ -84,6 +88,7 @@ class OrderController extends Controller
             $isSupplier = Auth::user()->company?->isSupplier() ?? false;
 
             $validate = $request->validate([
+                'customer_id' => $isSupplier ? 'required|exists:master_customers,id' : 'nullable|exists:master_customers,id',
                 'total_price_item' => 'required',
                 'discounts' => 'required',
                 'tax' => 'required',
@@ -158,7 +163,7 @@ class OrderController extends Controller
             $store = Order::create([
                 'id_order' => $id_order,
                 'sequence' => $next_sequence,
-                'customer_id' => $request->customer_id ?? null,
+                'customer_id' => $validate['customer_id'] ?? null,
                 'cashier_id' => Auth::user()->id,
                 'date_time' => now(),
                 'due_date' => $isSupplier ? $validate['due_date'] : null,
