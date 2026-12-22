@@ -90,8 +90,40 @@
             width: 10px;
         }
 
+        .invoice-meta {
+            display: table;
+            width: 100%;
+            margin-top: 8px;
+            margin-bottom: 2px;
+            font-size: 10px;
+        }
+
+        .invoice-meta > div {
+            display: table-cell;
+            vertical-align: top;
+        }
+
+        .invoice-meta .meta-left {
+            width: 40%;
+            text-align: left;
+        }
+
+        .invoice-meta .meta-center {
+            width: 30%;
+            text-align: center;
+        }
+
+        .invoice-meta .meta-right {
+            width: 30%;
+            text-align: right;
+        }
+
+        .invoice-submeta {
+            margin-bottom: 4px;
+            font-size: 10px;
+        }
+
         .items {
-            margin-top: 6px;
             border-top: 1px solid #000;
             border-bottom: 1px solid #000;
         }
@@ -118,7 +150,7 @@
         }
 
         .items .col-qty {
-            width: 70px;
+            width: 80px;
             text-align: right;
         }
 
@@ -128,17 +160,17 @@
         }
 
         .items .col-price {
-            width: 85px;
+            width: 90px;
             text-align: right;
         }
 
         .items .col-disc {
-            width: 45px;
+            width: 55px;
             text-align: right;
         }
 
         .items .col-total {
-            width: 95px;
+            width: 100px;
             text-align: right;
         }
 
@@ -192,25 +224,18 @@
         }
 
         .footer-left,
-        .footer-mid,
         .footer-right {
             display: table-cell;
             vertical-align: top;
         }
 
         .footer-left {
-            width: 30%;
+            width: 40%;
             text-align: center;
-        }
-
-        .footer-mid {
-            width: 35%;
-            text-align: center;
-            padding: 0 8px;
         }
 
         .footer-right {
-            width: 35%;
+            width: 60%;
             text-align: center;
         }
 
@@ -220,13 +245,6 @@
 
         .signature-line {
             margin-top: 0;
-        }
-
-        .copy-mark {
-            text-align: right;
-            font-size: 10px;
-            font-weight: bold;
-            margin-bottom: 2px;
         }
 
         .terbilang {
@@ -254,21 +272,17 @@
         $company = Auth::user()->company;
         $customer = $order->Customer;
         $subtotal = (int) $order->total_price_item;
+        $grossTotal = (int) $order->orders->sum('total_price');
         $totalDiscountOrder = (int) $order->total_discount;
         $totalSupplierDiscount = (int) $order->orders->sum('total_supplier_discount');
+        $totalItemDiscount = (int) $order->orders->sum('total_discount');
+        $totalDiscount = $totalDiscountOrder + $totalSupplierDiscount + $totalItemDiscount;
         $ppnPercent = (float) $order->tax;
         $ppnAmount = (int) $order->total_tax;
         $grandTotal = (int) $order->total_payment;
-        $tempoDays = null;
-        if ($order->due_date && $order->date_time) {
-            try {
-                $tempoDays = \Carbon\Carbon::parse($order->date_time)->startOfDay()->diffInDays(\Carbon\Carbon::parse($order->due_date)->startOfDay(), false);
-            } catch (\Throwable $e) {
-                $tempoDays = null;
-            }
-        }
         $dueDateFormatted = $order->due_date ? \Carbon\Carbon::parse($order->due_date)->format('d-m-Y') : '-';
         $orderDateFormatted = $order->date_time ? \Carbon\Carbon::parse($order->date_time)->format('d-m-Y') : '-';
+        $orderDateTimeFormatted = $order->date_time ? \Carbon\Carbon::parse($order->date_time)->format('d/m/Y G:i') : '-';
 
         $terbilang = function ($number) {
             $number = abs((int) $number);
@@ -290,15 +304,9 @@
         };
     @endphp
 
-    <div class="copy-mark">COPY</div>
-
     <div class="header">
         <div class="header-left">
             <p class="company-name">{{ $company->name ?? '-' }}</p>
-            <p class="company-info">{{ $company->address ?? '' }}</p>
-            @if (!empty($company->phone_number))
-                <p class="company-info">Telp. {{ $company->phone_number }}</p>
-            @endif
         </div>
         <div class="header-right">
             <table class="meta-table">
@@ -319,30 +327,16 @@
                         <td>{{ $customer->phone_number }}</td>
                     </tr>
                 @endif
-                <tr>
-                    <td class="meta-label">No. Faktur</td>
-                    <td class="meta-sep">:</td>
-                    <td>{{ $order->id_order }}</td>
-                </tr>
-                <tr>
-                    <td class="meta-label">Tanggal</td>
-                    <td class="meta-sep">:</td>
-                    <td>{{ $orderDateFormatted }}</td>
-                </tr>
-                <tr>
-                    <td class="meta-label">Tempo</td>
-                    <td class="meta-sep">:</td>
-                    <td>
-                        @if (!is_null($tempoDays) && $tempoDays >= 0)
-                            {{ $tempoDays }} Hari ({{ $dueDateFormatted }})
-                        @else
-                            {{ $dueDateFormatted }}
-                        @endif
-                    </td>
-                </tr>
             </table>
         </div>
     </div>
+
+    <div class="invoice-meta">
+        <div class="meta-left"><strong>No. Faktur</strong> : {{ $order->id_order }}</div>
+        <div class="meta-center"><strong>Tanggal</strong> : {{ $orderDateFormatted }}</div>
+        <div class="meta-right"><strong>Jatuh Tempo</strong> : {{ $dueDateFormatted }}</div>
+    </div>
+    <div class="invoice-submeta">{{ $orderDateTimeFormatted }} / {{ $order->User->name ?? '-' }}</div>
 
     <table class="items">
         <thead>
@@ -350,7 +344,7 @@
                 <th class="col-no">No.</th>
                 <th class="col-name">NAMA BARANG</th>
                 <th class="col-qty">QTY</th>
-                <th class="col-batch">Batch No. / ED</th>
+                <th class="col-batch">Batch No.</th>
                 <th class="col-price">HARGA</th>
                 <th class="col-disc">Disc.%</th>
                 <th class="col-total">JUMLAH</th>
@@ -360,15 +354,13 @@
             @foreach ($order->orders as $index => $item)
                 @php
                     $batch = $item->Stock->batch ?? '-';
-                    $ed = $item->Stock->expired_date ?? null;
-                    $edFormatted = $ed ? \Carbon\Carbon::parse($ed)->format('m/y') : '-';
                     $disc = $item->supplier_discount ?? $item->discount ?? 0;
                 @endphp
                 <tr>
                     <td class="col-no">{{ $index + 1 }}</td>
                     <td class="col-name">{{ $item->Product->name ?? '-' }}</td>
                     <td class="col-qty">{{ rtrim(rtrim(number_format((float) $item->quantity, 2, ',', '.'), '0'), ',') }} {{ $item->uom }}</td>
-                    <td class="col-batch">{{ $batch }} / {{ $edFormatted }}</td>
+                    <td class="col-batch">{{ $batch }}</td>
                     <td class="col-price">{{ number_format((float) $item->price, 0, ',', '.') }}</td>
                     <td class="col-disc">{{ rtrim(rtrim(number_format((float) $disc, 2, ',', '.'), '0'), ',') }}</td>
                     <td class="col-total">{{ number_format((float) $item->amount, 0, ',', '.') }}</td>
@@ -382,26 +374,17 @@
             <div class="terbilang">
                 <strong>Terbilang :</strong> # {{ ucwords($terbilang($grandTotal)) }} rupiah #
             </div>
-            <div style="margin-top: 10px;">
-                <strong>SERTAKAN SP ASLI</strong>
-            </div>
         </div>
         <div class="summary-totals">
             <table class="totals-table">
                 <tr>
-                    <td class="label">Jumlah</td>
-                    <td class="value">{{ number_format($subtotal, 0, ',', '.') }}</td>
+                    <td class="label">Total Sebelum Diskon</td>
+                    <td class="value">{{ number_format($grossTotal > 0 ? $grossTotal : $subtotal, 0, ',', '.') }}</td>
                 </tr>
-                @if ($totalDiscountOrder > 0)
+                @if ($totalDiscount > 0)
                     <tr>
-                        <td class="label">Diskon Order ({{ rtrim(rtrim(number_format((float) $order->discount, 2, ',', '.'), '0'), ',') }}%)</td>
-                        <td class="value">{{ number_format($totalDiscountOrder, 0, ',', '.') }}</td>
-                    </tr>
-                @endif
-                @if ($totalSupplierDiscount > 0)
-                    <tr>
-                        <td class="label">Diskon Item</td>
-                        <td class="value">{{ number_format($totalSupplierDiscount, 0, ',', '.') }}</td>
+                        <td class="label">Diskon</td>
+                        <td class="value">{{ number_format($totalDiscount, 0, ',', '.') }}</td>
                     </tr>
                 @endif
                 @if ($ppnAmount > 0 || $ppnPercent > 0)
@@ -423,18 +406,10 @@
             <div>Telah diterima dengan baik,</div>
             <div class="sign-space"></div>
             <div class="signature-line">( ............................ )</div>
-            <div style="margin-top:4px; text-align:left;">Tanda tangan / nama jelas / stempel</div>
-            <div style="text-align:left;">Tgl .......... Jam ..........</div>
-        </div>
-        <div class="footer-mid">
-            <div style="font-weight:bold;">PERHATIAN</div>
-            <div style="margin-top:4px;">Klaim selambat-lambatnya 5 hari setelah</div>
-            <div>barang diterima.</div>
+            <div style="margin-top:8px;">Tanda tangan / nama jelas / stempel</div>
+            <div>Tgl .......... Jam ..........</div>
         </div>
         <div class="footer-right">
-            <div>Hormat kami,</div>
-            <div class="sign-space"></div>
-            <div class="signature-line">( {{ $order->User->name ?? '....................' }} )</div>
         </div>
     </div>
 
