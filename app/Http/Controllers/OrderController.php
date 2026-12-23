@@ -13,11 +13,14 @@ use App\Models\ProductDetail;
 use App\Models\ProductStock;
 use App\Models\StockLog;
 use App\Services\ThermalPrinter\ThermalPrinterService;
+use App\Exceptions\OrderValidationException;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -98,6 +101,17 @@ class OrderController extends Controller
                 'payment_method' => 'required',
                 'due_date' => $isSupplier ? 'required|date' : 'nullable|date',
                 'is_print' => 'nullable|integer|in:0,1',
+
+                'product_id' => 'required|array|min:1',
+                'product_id.*' => 'required|integer',
+                'product_detail_id' => 'required|array|min:1',
+                'product_detail_id.*' => 'required|integer',
+                'batch_id' => 'required|array|min:1',
+                'batch_id.*' => 'required|integer',
+                'price' => 'required|array|min:1',
+                'quantity' => 'required|array|min:1',
+                'quantity.*' => 'required|integer|min:1',
+                'total_price' => 'required|array|min:1',
             ]);
 
             $data_order = Order::where('company_id', Auth::user()->company_id)
@@ -111,23 +125,45 @@ class OrderController extends Controller
 
             $totalProfit = 0;
             $InsertToOrderDetail = [];
+            $orderDiscountPercent = (float) ($validate['discounts'] ?? 0);
+
             foreach ($request->product_id as $key => $item) {
+                $dataProduct = Product::where('id', $item)
+                    ->where('company_id', Auth::user()->company_id)
+                    ->first();
                 $dataProductDetail = ProductDetail::with(['Uom'])
                     ->where('id', $request->product_detail_id[$key])
+                    ->where('product_id', $item)
                     ->first();
-                $dataProduct = Product::where('id', $item)->first();
+                $dataProductStock = ProductStock::where('id', $request->batch_id[$key])
+                    ->where('product_id', $item)
+                    ->lockForUpdate()
+                    ->first();
 
-                $totalPrice = ((int) str_replace('.', '', $request->price[$key])) * $request->quantity[$key];
-                $quantityOnBaseUom = $request->quantity[$key] * $dataProductDetail->contains;
+                if (!$dataProduct || !$dataProductDetail || !$dataProductStock) {
+                    throw new OrderValidationException('Data produk pada order tidak valid.');
+                }
+
+                $quantity = (int) $request->quantity[$key];
+                $price = (int) str_replace('.', '', $request->price[$key]);
+
+                $totalPrice = $price * $quantity;
+                $quantityOnBaseUom = (int) round($quantity * (float) $dataProductDetail->contains);
+                // Nilai neto baris setelah diskon item (diskon master produk utk retail,
+                // diskon supplier yang diinput user utk company supplier).
                 $amount = (int) str_replace('.', '', $request->total_price[$key]);
-                $totalDiscountOrder = $amount * ($validate['discounts'] ?? 0) / 100;
-                $fixAmount = $amount - $totalDiscountOrder;
-                $basePrice = $dataProduct->purchase_price & $quantityOnBaseUom;
+                $basePrice = ((int) ($dataProduct->purchase_price ?? 0)) * $quantityOnBaseUom;
 
                 // Order supplier memakai diskon per produk yang diinput user, bukan diskon master produk.
                 $supplierDiscount = $isSupplier ? (float) ($request->supplier_discount[$key] ?? 0) : null;
                 $totalSupplierDiscount = $isSupplier ? $totalPrice * $supplierDiscount / 100 : null;
-                $productDiscount = $isSupplier ? 0 : ($request->discount[$key] ?? 0);
+                $productDiscount = $isSupplier ? 0 : (float) ($request->discount[$key] ?? 0);
+
+                // Diskon order diproporsikan per baris dari nilai neto baris (amount),
+                // sehingga total fix_amount semua baris konsisten dengan total diskon order.
+                $totalDiscountOrder = (int) round($amount * $orderDiscountPercent / 100);
+                $fixAmount = $amount - $totalDiscountOrder;
+                $itemProfit = $fixAmount - (int) round($basePrice);
 
                 $InsertToOrderDetail[] = [
                     'product_id' => $item,
@@ -135,29 +171,30 @@ class OrderController extends Controller
                     'product_stok_id' => $request->batch_id[$key],
                     'uom' => $dataProductDetail->Uom->name,
                     'quantity_on_base_uom' => $quantityOnBaseUom,
-                    'price' => (int) str_replace('.', '', $request->price[$key]),
-                    'quantity' => $request->quantity[$key],
+                    'price' => $price,
+                    'quantity' => $quantity,
                     'total_price' => $totalPrice,
                     'discount' => $productDiscount,
-                    'total_discount' => $totalPrice * $productDiscount / 100,
+                    'total_discount' => (int) round($totalPrice * $productDiscount / 100),
                     'supplier_discount' => $supplierDiscount,
-                    'total_supplier_discount' => $totalSupplierDiscount,
+                    'total_supplier_discount' => $totalSupplierDiscount === null ? null : (int) round($totalSupplierDiscount),
                     'amount' => $amount,
-                    'discount_order' => $validate['discounts'] ?? 0,
+                    'discount_order' => $orderDiscountPercent,
                     'total_discount_order' => $totalDiscountOrder,
                     'fix_amount' => $fixAmount,
-                    'base_price' => $basePrice,
-                    'purchase_price' => $dataProduct->purchase_price,
-                    'profit' => $fixAmount - $basePrice,
+                    'base_price' => (int) round($basePrice),
+                    'purchase_price' => (int) $dataProduct->purchase_price,
+                    'profit' => $itemProfit,
                 ];
 
-                $totalProfit += $fixAmount - $basePrice;
+                $totalProfit += $itemProfit;
 
-                $productStock = ProductStock::where('id', $request->batch_id[$key])->value('stock');
-                ProductStock::where('id', $request->batch_id[$key])
-                    ->update([
-                        'stock' => $productStock - $quantityOnBaseUom,
-                    ]);
+                // Validasi stok cukup lalu kurangi stok secara atomik (baris sudah dikunci).
+                if ((int) $dataProductStock->stock < $quantityOnBaseUom) {
+                    throw new OrderValidationException('Stok produk ' . $dataProduct->name . ' tidak mencukupi.');
+                }
+
+                ProductStock::where('id', $dataProductStock->id)->decrement('stock', $quantityOnBaseUom);
             }
 
             $store = Order::create([
@@ -186,16 +223,19 @@ class OrderController extends Controller
                 $dataOrderDetail['order_id'] = $store->id;
                 $storeDetail = OrderDetail::create($dataOrderDetail);
 
+                // Stok sudah dikurangi di loop pertama, saldo = stok terakhir di DB.
+                $balanceAfter = (int) ProductStock::where('id', $storeDetail->product_stok_id)->value('stock');
+
                 StockLog::create([
                     'product_id' => $storeDetail->product_id,
                     'product_stock_id' => $storeDetail->product_stok_id,
                     'user_id' => Auth::id(),
                     'type' => 'SALE',
                     'qty_change' => -$storeDetail->quantity_on_base_uom,
-                    'balance_after' => ProductStock::where('id', $storeDetail->product_stok_id)->value('stock') - $storeDetail->quantity_on_base_uom,
+                    'balance_after' => $balanceAfter,
                     'reference_type' => OrderDetail::class,
                     'reference_id' => $storeDetail->id,
-                    'note' => 'Penjualan Order: ' . $storeDetail->id_order
+                    'note' => 'Penjualan Order: ' . $store->id_order
                 ]);
             }
 
@@ -242,10 +282,16 @@ class OrderController extends Controller
                 DB::rollBack();
                 return redirect()->route('dashboard.order.create')->with('failed', "Gagal menambahkan data order");
             }
-        } catch (Exception $error) {
+        } catch (ValidationException $error) {
             DB::rollBack();
             throw $error;
-            return redirect()->route('dashboard.order')->with('failed', "Gagal menambahkan data order");
+        } catch (OrderValidationException $error) {
+            DB::rollBack();
+            return redirect()->route('dashboard.order.create')->with('failed', $error->getMessage());
+        } catch (Exception $error) {
+            DB::rollBack();
+            Log::error('Gagal menyimpan order: ' . $error->getMessage(), ['exception' => $error]);
+            return redirect()->route('dashboard.order.create')->with('failed', "Gagal menambahkan data order");
         }
     }
 

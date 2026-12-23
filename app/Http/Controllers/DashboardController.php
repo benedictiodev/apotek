@@ -66,6 +66,31 @@ class DashboardController extends Controller
         $product = Product::where('company_id', Auth::user()->company_id)->get();
         $fund_master = MasterPaymentMethod::where('company_id', Auth::user()->company_id)->get();
 
+        $showCustomerSales = Auth::user()->is_owner && (Auth::user()->company?->isSupplier() ?? false);
+        $customerSales = collect();
+        $customer_sales_labels = [];
+        $customer_sales_values = [];
+        $customer_profit_values = [];
+
+        if ($showCustomerSales) {
+            $customerSales = Order::query()
+                ->leftJoin('master_customers', 'master_customers.id', '=', 'orders.customer_id')
+                ->where('orders.company_id', Auth::user()->company_id)
+                ->where('orders.status', 'done')
+                ->where('orders.date_time', 'like', $month . '%')
+                ->groupBy('orders.customer_id', 'master_customers.name')
+                ->selectRaw("COALESCE(master_customers.name, 'Tanpa Pelanggan') as customer_name")
+                ->selectRaw("SUM(orders.total_payment) as total_sales")
+                ->selectRaw("SUM(orders.profit) as total_profit")
+                ->selectRaw("COUNT(orders.id) as total_orders")
+                ->orderByDesc('total_sales')
+                ->get();
+
+            $customer_sales_labels = $customerSales->pluck('customer_name')->values();
+            $customer_sales_values = $customerSales->pluck('total_sales')->map(fn ($v) => (int) $v)->values();
+            $customer_profit_values = $customerSales->pluck('total_profit')->map(fn ($v) => (int) $v)->values();
+        }
+
         return view('dashboard.dashboard.index', [
             'category' => count($category),
             'product' => count($product),
@@ -75,6 +100,11 @@ class DashboardController extends Controller
             'order_item' => $order_item->quantity,
             'result_chart_order_label' => $result_chart_order_label,
             'result_chart_order_value' => $result_chart_order_value,
+            'showCustomerSales' => $showCustomerSales,
+            'customerSales' => $customerSales,
+            'customer_sales_labels' => $customer_sales_labels,
+            'customer_sales_values' => $customer_sales_values,
+            'customer_profit_values' => $customer_profit_values,
         ]);
     }
 }
