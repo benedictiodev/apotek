@@ -86,7 +86,7 @@
       @if ($showCustomerSales)
         <div class="grid grid-cols-1 gap-4 mb-4">
           <div class="p-4 rounded-lg bg-white shadow-lg">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Penjualan & Keuntungan per Pelanggan (Bulan Ini)</h2>
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Keuntungan per Pelanggan (Bulan Ini)</h2>
             <div class="overflow-x-auto mb-6">
               <canvas id="chart_customer_sales"></canvas>
             </div>
@@ -164,14 +164,11 @@
             labels: {!! json_encode($customer_sales_labels) !!},
             datasets: [
               {
-                label: 'Penjualan',
-                data: {!! json_encode($customer_sales_values) !!},
-                borderWidth: 1
-              },
-              {
                 label: 'Keuntungan',
                 data: {!! json_encode($customer_profit_values) !!},
-                borderWidth: 1
+                borderWidth: 1,
+                backgroundColor: 'rgba(14, 165, 233, 0.5)',
+                borderColor: 'rgba(14, 165, 233, 1)'
               }
             ]
           },
@@ -185,7 +182,7 @@
             plugins: {
               title: {
                 display: true,
-                text: `Penjualan & Keuntungan per Pelanggan ({!! Carbon\Carbon::now()->format('Y-m') !!})`,
+                text: `Keuntungan per Pelanggan ({!! Carbon\Carbon::now()->format('Y-m') !!})`,
               }
             }
           }
