@@ -41,6 +41,7 @@ Route::prefix("/dashboard")->middleware([
 
     Route::prefix("/product")->group(function () {
         Route::get("/", [ProductController::class, 'index'])->name('dashboard.product.master');
+        Route::get("/low-stock", [ProductController::class, 'lowStock'])->name('dashboard.product.low-stock');
         Route::get("/create", [ProductController::class, 'create'])->name('dashboard.product.master.create');
         Route::post("/store", [ProductController::class, 'store'])->name('dashboard.product.master.store');
         Route::post("/api/store", [ProductController::class, 'store_api'])->name('dashboard.product.master.store_api');
@@ -49,6 +50,7 @@ Route::prefix("/dashboard")->middleware([
         Route::put("/{id}/update", [ProductController::class, 'update'])->name('dashboard.product.master.update');
         Route::get("/{id}/edit-stock", [ProductController::class, 'editStock'])->name('dashboard.product.master.edit-stock');
         Route::put("/{id}/update-stock", [ProductController::class, 'updateStock'])->name('dashboard.product.master.update-stock');
+        Route::get("/{id}/purchase-history", [ProductController::class, 'purchaseHistory'])->name('dashboard.product.master.purchase-history');
         Route::delete("/{id}", [ProductController::class, 'destroy'])->name('dashboard.product.master.delete');
         Route::get("/search", [ProductController::class, 'search'])->name('dashboard.product.search');
         Route::prefix("/purchase")->group(function () {

@@ -60,6 +60,42 @@ class ProductController extends Controller
         ]);
     }
 
+    public function lowStock(Request $request)
+    {
+        $stockTotals = ProductStock::query()
+            ->select('product_id', DB::raw('SUM(stock) as total_stock'))
+            ->groupBy('product_id');
+
+        $data = Product::query()
+            ->select(
+                'products.id',
+                'products.code',
+                'products.name',
+                'products.stock_minimal',
+                'master_product_categories.name as category_name',
+                'master_uom.name as uom_name',
+                'products.location',
+                DB::raw('COALESCE(stock_totals.total_stock, 0) as total_stock')
+            )
+            ->leftJoin('master_uom', 'products.base_uom_id', '=', 'master_uom.id')
+            ->leftJoin('master_product_categories', 'products.product_category_id', '=', 'master_product_categories.id')
+            ->leftJoinSub($stockTotals, 'stock_totals', function ($join) {
+                $join->on('stock_totals.product_id', '=', 'products.id');
+            })
+            ->where('products.company_id', Auth::user()->company_id)
+            ->whereRaw('COALESCE(stock_totals.total_stock, 0) < products.stock_minimal')
+            ->where(function ($query) use ($request) {
+                $query->where('products.name', 'like', '%' . $request->search . '%')
+                    ->orWhere('products.code', 'like', '%' . $request->search . '%');
+            })
+            ->orderByRaw('products.stock_minimal - COALESCE(stock_totals.total_stock, 0) DESC')
+            ->paginate(10);
+
+        return view('dashboard.product.low-stock', [
+            'data' => $data
+        ]);
+    }
+
     public function create()
     {
 
@@ -593,9 +629,16 @@ class ProductController extends Controller
             $purchaseDetail = ProductPurchaseDetail::where('product_purchase_id', $id)->get();
             foreach ($purchaseDetail as $item) {
                 $productStock = ProductStock::where('id', $item->product_stok_id)->first();
-                ProductStock::where('id', $item->product_id)->update([
+                ProductStock::where('id', $item->product_stok_id)->update([
                     'stock' => $productStock->stock + $item->quantity_on_base_uom
                 ]);
+
+                if ($productPurchase->supplier_id) {
+                    ProductSupplier::firstOrCreate([
+                        'supplier_id' => $productPurchase->supplier_id,
+                        'product_id' => $item->product_id,
+                    ]);
+                }
 
                 StockLog::create([
                     'product_id' => $item->product_id,
@@ -645,6 +688,32 @@ class ProductController extends Controller
             DB::rollBack();
             return redirect()->route('dashboard.product.purchase.show', ['id' => $id])->with('failed', "Gagal konfirmasi pembelian produk");
         }
+    }
+
+    public function purchaseHistory($id)
+    {
+        $product = Product::query()
+            ->where('company_id', Auth::user()->company_id)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        $details = ProductPurchaseDetail::query()
+            ->with(['Purchase.Supplier', 'Stock'])
+            ->where('product_id', $product->id)
+            ->whereHas('Purchase', function ($query) {
+                $query->where('company_id', Auth::user()->company_id)
+                    ->where('status', 'Done');
+            })
+            ->get()
+            ->sortByDesc(function ($item) {
+                return optional($item->Purchase)->date . '-' . $item->id;
+            })
+            ->values();
+
+        return view('dashboard.product.purchase-history', [
+            'product' => $product,
+            'details' => $details,
+        ]);
     }
 
     public function editStock($id)

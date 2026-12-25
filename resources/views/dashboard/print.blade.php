@@ -99,6 +99,21 @@
                 <td class="text-right">({{ $order->discount }}%) Rp
                     {{ number_format($order->total_discount, 0, ',', '.') }}</td>
             </tr>
+            @if ($order->orders->contains(fn ($item) => $item->supplier_discount !== null))
+                <tr>
+                    <td class="text-left">Diskon Supplier</td>
+                    <td class="px-2">:</td>
+                    <td class="text-right">Rp
+                        {{ number_format($order->orders->sum('total_supplier_discount'), 0, ',', '.') }}</td>
+                </tr>
+            @endif
+            @if ($order->due_date)
+                <tr>
+                    <td class="text-left">Jatuh Tempo</td>
+                    <td class="px-2">:</td>
+                    <td class="text-right">{{ $order->due_date }}</td>
+                </tr>
+            @endif
             <tr>
                 <td class="text-left">Grand Total</td>
                 <td class="px-2">:</td>

@@ -82,6 +82,43 @@
           <canvas id="chart_penjualan"></canvas>
         </div>
       </div>
+
+      @if ($showCustomerSales)
+        <div class="grid grid-cols-1 gap-4 mb-4">
+          <div class="p-4 rounded-lg bg-white shadow-lg">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Keuntungan per Pelanggan (Bulan Ini)</h2>
+            <div class="overflow-x-auto mb-6">
+              <canvas id="chart_customer_sales"></canvas>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="min-w-full table-fixed divide-y divide-gray-200">
+                <thead class="bg-sky-300">
+                  <tr>
+                    <th scope="col" class="p-4 text-left text-base font-bold uppercase text-white">Pelanggan</th>
+                    <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">Jumlah Order</th>
+                    <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">Total Penjualan</th>
+                    <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">Total Keuntungan</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 bg-white">
+                  @forelse ($customerSales as $item)
+                    <tr class="hover:bg-gray-100">
+                      <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-900">{{ $item->customer_name }}</td>
+                      <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-900 text-right">{{ $item->total_orders }}</td>
+                      <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-900 text-right">{{ format_rupiah($item->total_sales) }}</td>
+                      <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-900 text-right">{{ format_rupiah($item->total_profit) }}</td>
+                    </tr>
+                  @empty
+                    <tr>
+                      <td colspan="4" class="text-center text-base font-light p-4">Belum ada data penjualan bulan ini.</td>
+                    </tr>
+                  @endforelse
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      @endif
     @endif
   </div>
 @endsection
@@ -117,5 +154,40 @@
         }
       }
     });
+
+    @if ($showCustomerSales)
+      const ctxCustomerSales = document.getElementById('chart_customer_sales');
+      if (ctxCustomerSales) {
+        new Chart(ctxCustomerSales, {
+          type: 'bar',
+          data: {
+            labels: {!! json_encode($customer_sales_labels) !!},
+            datasets: [
+              {
+                label: 'Keuntungan',
+                data: {!! json_encode($customer_profit_values) !!},
+                borderWidth: 1,
+                backgroundColor: 'rgba(14, 165, 233, 0.5)',
+                borderColor: 'rgba(14, 165, 233, 1)'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: {
+                beginAtZero: true
+              }
+            },
+            plugins: {
+              title: {
+                display: true,
+                text: `Keuntungan per Pelanggan ({!! Carbon\Carbon::now()->format('Y-m') !!})`,
+              }
+            }
+          }
+        });
+      }
+    @endif
   </script>
 @endpush

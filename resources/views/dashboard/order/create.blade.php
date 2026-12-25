@@ -86,6 +86,13 @@
                                                         width="15%">
                                                         Harga
                                                     </th>
+                                                    @if ($isSupplier)
+                                                        <th scope="col"
+                                                            class="p-4 text-start text-base font-bold uppercase text-white"
+                                                            width="10%">
+                                                            Diskon (%)
+                                                        </th>
+                                                    @endif
                                                     <th scope="col"
                                                         class="p-4 text-start text-base font-bold uppercase text-white"
                                                         width="15%">
@@ -152,10 +159,13 @@
                                     </div>
                                     <div class="mb-3">
                                         <label for="customer_id" class="mb-2 block text-sm font-medium text-gray-900">
-                                            Nama Pelanggan
+                                            Nama Pelanggan @if ($isSupplier)
+                                                <span class="text-red-500">*</span>
+                                            @endif
                                         </label>
                                         <select id="customer_id" name="customer_id"
-                                            class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500">
+                                            class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500"
+                                            @if ($isSupplier) required @endif>
                                             <option selected value="">Pilih Pelanggan</option>
                                             @foreach ($customers as $item)
                                                 <option value="{{ $item->id }}">{{ $item->name }}</option>
@@ -179,6 +189,16 @@
                                                 @endforeach
                                             </select>
                                         </div>
+                                        @if ($isSupplier)
+                                            <div class="mb-3">
+                                                <label for="due_date"
+                                                    class="mb-2 block text-sm font-medium text-gray-900">
+                                                    Jatuh Tempo
+                                                </label>
+                                                <input type="date" name="due_date" id="due_date" required
+                                                    class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500">
+                                            </div>
+                                        @endif
                                         <div class="mb-3">
                                             <label for="total_price_item"
                                                 class="mb-2 block text-sm font-medium text-gray-900">
@@ -259,7 +279,7 @@
                                         <label class="mb-2 flex items-center gap-3 text-sm font-medium text-gray-900">
                                             <input type="checkbox" name="is_print" value="1" id="is_print"
                                                 class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                                            Cetak Struk
+                                            {{ $isSupplier ? 'Cetak Faktur' : 'Cetak Struk' }}
                                         </label>
                                     </div>
                                 </div>
@@ -350,6 +370,8 @@
             previewImage.style.display = "block"
         }
 
+        const isSupplier = @json($isSupplier);
+
         let sequence = 0;
         let dataProduct = [];
         let modalProducts = [];
@@ -427,17 +449,24 @@
             renderProductModal();
         };
 
+        const getDiscount = (sequenceNumber) => {
+            const discountId = isSupplier ? `supplier_discount-${sequenceNumber}` : `discount-${sequenceNumber}`;
+            const discount = Number(document.getElementById(discountId)?.value || 0);
+
+            return Math.min(Math.max(discount, 0), 100);
+        }
+
         const updateDataItem = (sequenceNumber) => {
             const quantity = document.getElementById(`quantity-${sequenceNumber}`).value;
             const price = update_to_number(document.getElementById(`price-${sequenceNumber}`).value);
-            const discount = document.getElementById(`discount-${sequenceNumber}`).value;
+            const discount = getDiscount(sequenceNumber);
 
             const totalPrice = price * quantity;
+            const totalDiscount = totalPrice * discount / 100;
+
             document.getElementById(`total_base_price-${sequenceNumber}`).value = update_to_format_rupiah(totalPrice);
-            document.getElementById(`total_discount_price-${sequenceNumber}`).value = update_to_format_rupiah(
-                totalPrice * discount / 100);
-            document.getElementById(`total_price-${sequenceNumber}`).value = update_to_format_rupiah(totalPrice - (
-                totalPrice * discount / 100));
+            document.getElementById(`total_discount_price-${sequenceNumber}`).value = update_to_format_rupiah(totalDiscount);
+            document.getElementById(`total_price-${sequenceNumber}`).value = update_to_format_rupiah(totalPrice - totalDiscount);
             updateConfirmTotalPayment();
         }
 
@@ -446,18 +475,14 @@
             const dataProductSelected = dataProduct[sequenceNumber];
             const dataProductDetail = dataProductSelected.find(item => item.id == value);
 
-            const quantity = document.getElementById(`quantity-${sequenceNumber}`).value;
             document.getElementById(`product_detail_id-${sequenceNumber}`).value = value;
             document.getElementById(`price-${sequenceNumber}`).value = update_to_format_rupiah(dataProductDetail.price);
-            document.getElementById(`discount-${sequenceNumber}`).value = dataProductDetail.discount;
 
-            const totalPrice = dataProductDetail.price * quantity;
-            document.getElementById(`total_base_price-${sequenceNumber}`).value = update_to_format_rupiah(totalPrice);
-            document.getElementById(`total_discount_price-${sequenceNumber}`).value = update_to_format_rupiah(
-                totalPrice * dataProductDetail.discount / 100);
-            document.getElementById(`total_price-${sequenceNumber}`).value = update_to_format_rupiah(totalPrice - (
-                totalPrice * dataProductDetail.discount / 100));
-            updateConfirmTotalPayment();
+            if (!isSupplier) {
+                document.getElementById(`discount-${sequenceNumber}`).value = dataProductDetail.discount;
+            }
+
+            updateDataItem(sequenceNumber);
         }
 
         const updateBatch = (event, sequenceNumber) => {
@@ -541,19 +566,26 @@
                     class="block w-full rounded-lg border border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
                     placeholder="Harga" value="${update_to_format_rupiah(data.product_detail[0].price)}">
                 </td>
+                ${isSupplier ? `
                 <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
-                  <input type="text" name="total_base_price[${sequence}]" id="total_base_price-${sequence}"
+                  <input type="number" min="0" max="100" step="1" name="supplier_discount[${sequence}]" id="supplier_discount-${sequence}"
+                    oninput="updateDataItem(${sequence})" value="0"
+                    class="block w-full rounded-lg border border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
+                    placeholder="Diskon">
+                </td>` : ''}
+                <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
+                  <input type="text" name="total_base_price[${sequence}]" id="total_base_price-${sequence}" ${isSupplier ? 'hidden' : ''}
                     class="block w-full rounded-lg border bg-gray-100 border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
                     placeholder="Total" readonly  value="${update_to_format_rupiah(data.product_detail[0].price)}">
                   <input type="number" min="0" name="discount[${sequence}]" id="discount-${sequence}" oninput="updateDataItem(${sequence})" hidden
                     class="block w-full rounded-lg border border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
-                    placeholder="Diskon" value="${data.product_detail[0].discount}">
+                    placeholder="Diskon" value="${isSupplier ? 0 : data.product_detail[0].discount}">
                   <input type="text" name="total_discount_price[${sequence}]" id="total_discount_price-${sequence}" hidden
                     class="block w-full rounded-lg border bg-gray-100 border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
                     placeholder="Total" readonly  value="${update_to_format_rupiah(data.product_detail[0].price)}">
-                  <input type="text" name="total_price[${sequence}]" id="total_price-${sequence}" hidden
+                  <input type="text" name="total_price[${sequence}]" id="total_price-${sequence}" ${isSupplier ? '' : 'hidden'}
                     class="block w-full rounded-lg border bg-gray-100 border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
-                    placeholder="Total" readonly  value="${update_to_format_rupiah(data.product_detail[0].price - (data.product_detail[0].price * data.product_detail[0].discount / 100))}">
+                    placeholder="Total" readonly  value="${update_to_format_rupiah(data.product_detail[0].price - (data.product_detail[0].price * (isSupplier ? 0 : data.product_detail[0].discount) / 100))}">
                 </td>
                 <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                     <button type="button" onClick="deleteOrderButton(${sequence})"
@@ -708,6 +740,16 @@
             let payment = Number($('#payment').val());
             if (total_payment > payment) {
                 message = 'Opps Terjadi kesalahan pada bagian pembayaran!';
+                condition_success = false;
+            }
+
+            if (isSupplier && !$('#due_date').val()) {
+                message = 'Jatuh tempo wajib diisi untuk order supplier!';
+                condition_success = false;
+            }
+
+            if (isSupplier && !customer_id) {
+                message = 'Pelanggan wajib dipilih untuk order supplier!';
                 condition_success = false;
             }
 
