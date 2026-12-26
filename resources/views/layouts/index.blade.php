@@ -18,6 +18,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <link href="https://cdn.datatables.net/v/dt/dt-3.0.4/datatables.min.css" rel="stylesheet">
+    @stack('style')
 </head>
 
 <body class="antialiased bg-sky-50 dark:bg-gray-900">
