@@ -96,6 +96,106 @@ class ProductController extends Controller
         ]);
     }
 
+    public function expiredStock(Request $request)
+    {
+        $today = Carbon::today();
+
+        $in2Months = $today->copy()->addMonths(2)->toDateString();
+
+        $data = ProductStock::query()
+            ->select(
+                'product_stocks.id',
+                'product_stocks.batch',
+                'product_stocks.stock',
+                'product_stocks.expired_date',
+                'products.id as product_id',
+                'products.code as product_code',
+                'products.name as product_name',
+                'master_product_categories.name as category_name',
+                'master_uom.name as uom_name',
+                'products.location'
+            )
+            ->join('products', 'products.id', '=', 'product_stocks.product_id')
+            ->leftJoin('master_product_categories', 'products.product_category_id', '=', 'master_product_categories.id')
+            ->leftJoin('master_uom', 'products.base_uom_id', '=', 'master_uom.id')
+            ->where('products.company_id', Auth::user()->company_id)
+            ->where('product_stocks.stock', '>', 0)
+            ->whereNotNull('product_stocks.expired_date')
+            // Hanya tampilkan batch yang sudah expired atau akan expired dalam 2 bulan.
+            ->whereDate('product_stocks.expired_date', '<=', $in2Months)
+            ->where(function ($query) use ($request) {
+                $query->where('products.name', 'like', '%' . $request->search . '%')
+                    ->orWhere('products.code', 'like', '%' . $request->search . '%')
+                    ->orWhere('product_stocks.batch', 'like', '%' . $request->search . '%');
+            });
+
+        if ($request->filled('status')) {
+            $status = $request->status;
+            $data->where(function ($query) use ($status, $today) {
+                $in1Week = $today->copy()->addWeek()->toDateString();
+                $in2Weeks = $today->copy()->addWeeks(2)->toDateString();
+                $in1Month = $today->copy()->addMonth()->toDateString();
+                $in2Months = $today->copy()->addMonths(2)->toDateString();
+                $todayStr = $today->toDateString();
+
+                if ($status === 'expired') {
+                    $query->whereDate('product_stocks.expired_date', '<', $todayStr);
+                } elseif ($status === '1_week') {
+                    $query->whereDate('product_stocks.expired_date', '>=', $todayStr)
+                        ->whereDate('product_stocks.expired_date', '<=', $in1Week);
+                } elseif ($status === '2_weeks') {
+                    $query->whereDate('product_stocks.expired_date', '>', $in1Week)
+                        ->whereDate('product_stocks.expired_date', '<=', $in2Weeks);
+                } elseif ($status === '1_month') {
+                    $query->whereDate('product_stocks.expired_date', '>', $in2Weeks)
+                        ->whereDate('product_stocks.expired_date', '<=', $in1Month);
+                } elseif ($status === '2_months') {
+                    $query->whereDate('product_stocks.expired_date', '>', $in1Month)
+                        ->whereDate('product_stocks.expired_date', '<=', $in2Months);
+                }
+            });
+        }
+
+        $data = $data
+            ->orderBy('product_stocks.expired_date', 'asc')
+            ->paginate(15);
+
+        $data->getCollection()->transform(function ($item) use ($today) {
+            $expiredDate = Carbon::parse($item->expired_date)->startOfDay();
+            $diffDays = $today->copy()->startOfDay()->diffInDays($expiredDate, false); // negative if expired
+
+            if ($diffDays < 0) {
+                $item->expiry_status = 'expired';
+                $item->expiry_label = 'Sudah Expired';
+                $item->expiry_badge = 'bg-red-100 text-red-800';
+            } elseif ($diffDays <= 7) {
+                $item->expiry_status = '1_week';
+                $item->expiry_label = 'Expired dalam 1 Minggu';
+                $item->expiry_badge = 'bg-orange-100 text-orange-800';
+            } elseif ($diffDays <= 14) {
+                $item->expiry_status = '2_weeks';
+                $item->expiry_label = 'Expired dalam 2 Minggu';
+                $item->expiry_badge = 'bg-amber-100 text-amber-800';
+            } elseif ($diffDays <= 30) {
+                $item->expiry_status = '1_month';
+                $item->expiry_label = 'Expired dalam 1 Bulan';
+                $item->expiry_badge = 'bg-yellow-100 text-yellow-800';
+            } else {
+                $item->expiry_status = '2_months';
+                $item->expiry_label = 'Expired dalam 2 Bulan';
+                $item->expiry_badge = 'bg-lime-100 text-lime-800';
+            }
+
+            $item->days_left = $diffDays;
+            return $item;
+        });
+
+        return view('dashboard.product.expired-stock', [
+            'data' => $data,
+            'selectedStatus' => $request->status,
+        ]);
+    }
+
     public function create()
     {
 

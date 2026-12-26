@@ -39,6 +39,12 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{{ route('dashboard.product.expired-stock') }}"
+                                    class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.product.expired-stock') ? 'active_sidebar' : '' }}">
+                                    Stok Kadaluarsa
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{{ route('dashboard.product.purchase-plan') }}"
                                     class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.product.purchase-plan') ? 'active_sidebar' : '' }}">
                                     Rencana Pembelian

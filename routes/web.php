@@ -43,6 +43,7 @@ Route::prefix("/dashboard")->middleware([
     Route::prefix("/product")->group(function () {
         Route::get("/", [ProductController::class, 'index'])->name('dashboard.product.master');
         Route::get("/low-stock", [ProductController::class, 'lowStock'])->name('dashboard.product.low-stock');
+        Route::get("/expired-stock", [ProductController::class, 'expiredStock'])->name('dashboard.product.expired-stock');
         Route::get("/create", [ProductController::class, 'create'])->name('dashboard.product.master.create');
         Route::post("/store", [ProductController::class, 'store'])->name('dashboard.product.master.store');
         Route::post("/api/store", [ProductController::class, 'store_api'])->name('dashboard.product.master.store_api');
