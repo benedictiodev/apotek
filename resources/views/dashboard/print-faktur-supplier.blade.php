@@ -152,11 +152,13 @@
         .items .col-qty {
             width: 80px;
             text-align: right;
+            padding-right: 14px;
         }
 
         .items .col-batch {
             width: 110px;
             text-align: left;
+            padding-left: 10px;
         }
 
         .items .col-price {
