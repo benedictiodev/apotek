@@ -230,12 +230,12 @@
         }
 
         .footer-left {
-            width: 40%;
+            width: 50%;
             text-align: center;
         }
 
         .footer-right {
-            width: 60%;
+            width: 50%;
             text-align: center;
         }
 
@@ -306,7 +306,6 @@
 
     <div class="header">
         <div class="header-left">
-            <p class="company-name">{{ $company->name ?? '-' }}</p>
         </div>
         <div class="header-right">
             <table class="meta-table">
@@ -381,12 +380,10 @@
                     <td class="label">Total Sebelum Diskon</td>
                     <td class="value">{{ number_format($grossTotal > 0 ? $grossTotal : $subtotal, 0, ',', '.') }}</td>
                 </tr>
-                @if ($totalDiscount > 0)
-                    <tr>
-                        <td class="label">Diskon</td>
-                        <td class="value">{{ number_format($totalDiscount, 0, ',', '.') }}</td>
-                    </tr>
-                @endif
+                <tr>
+                    <td class="label">Total Diskon</td>
+                    <td class="value">{{ number_format($totalDiscount, 0, ',', '.') }}</td>
+                </tr>
                 @if ($ppnAmount > 0 || $ppnPercent > 0)
                     <tr>
                         <td class="label">PPN {{ rtrim(rtrim(number_format($ppnPercent, 2, ',', '.'), '0'), ',') }}%</td>
@@ -410,6 +407,9 @@
             <div>Tgl .......... Jam ..........</div>
         </div>
         <div class="footer-right">
+            <div>Hormat kami,</div>
+            <div class="sign-space"></div>
+            <div class="signature-line">( ............................ )</div>
         </div>
     </div>
 
