@@ -39,8 +39,14 @@
                                 </a>
                             </li>
                             <li>
+                                <a href="{{ route('dashboard.product.purchase-plan') }}"
+                                    class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.product.purchase-plan') ? 'active_sidebar' : '' }}">
+                                    Rencana Pembelian
+                                </a>
+                            </li>
+                            <li>
                                 <a href="{{ route('dashboard.product.purchase') }}"
-                                    class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.product.purchase') ? 'active_sidebar' : '' }}">
+                                    class="flex sidebar_base pl-11 group {{ (str_contains(Request::route()->getName(), 'dashboard.product.purchase') && !str_contains(Request::route()->getName(), 'purchase-plan')) ? 'active_sidebar' : '' }}">
                                     Pembelian Produk
                                 </a>
                             </li>

@@ -12,6 +12,7 @@ use App\Http\Controllers\MasterData\SupplierController;
 use App\Http\Controllers\MasterData\UomController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchasePlanController;
 use App\Http\Controllers\StockOpnameController;
 use Illuminate\Support\Facades\Route;
 
@@ -61,6 +62,18 @@ Route::prefix("/dashboard")->middleware([
             Route::post("/update", [ProductController::class, 'UpdateDetailPurchase'])->name('dashboard.product.purchase.update.detail');
             Route::delete("/{id}", [ProductController::class, 'DeleteDetailPurchase'])->name('dashboard.product.purchase.delete.detail');
             Route::post("/{id}", [ProductController::class, 'confirmationPurchase'])->name('dashboard.product.purchase.confirmation');
+        });
+
+        Route::prefix("/purchase-plan")->group(function () {
+            Route::get("/", [PurchasePlanController::class, 'index'])->name('dashboard.product.purchase-plan');
+            Route::post("/store", [PurchasePlanController::class, 'store'])->name('dashboard.product.purchase-plan.store');
+            Route::get("/history/{productId}", [PurchasePlanController::class, 'purchaseHistory'])->name('dashboard.product.purchase-plan.history');
+            Route::get("/{id}", [PurchasePlanController::class, 'show'])->name('dashboard.product.purchase-plan.show');
+            Route::post("/{id}/items", [PurchasePlanController::class, 'storeItem'])->name('dashboard.product.purchase-plan.items.store');
+            Route::delete("/{id}/items/{itemId}", [PurchasePlanController::class, 'deleteItem'])->name('dashboard.product.purchase-plan.items.delete');
+            Route::post("/{id}/submit", [PurchasePlanController::class, 'submitItems'])->name('dashboard.product.purchase-plan.submit');
+            Route::post("/{id}/finalize", [PurchasePlanController::class, 'finalize'])->name('dashboard.product.purchase-plan.finalize');
+            Route::get("/{id}/print", [PurchasePlanController::class, 'print'])->name('dashboard.product.purchase-plan.print');
         });
     });
 
