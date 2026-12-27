@@ -16,10 +16,10 @@
             margin: 0;
             padding: 4mm 5mm;
             font-family: "Courier New", Courier, monospace;
-            font-size: 11px;
-            line-height: 1.3;
+            font-size: 14px;
+            line-height: 1.4;
             color: #000;
-            width: 240mm;
+            width: 100%;
         }
 
         table {
@@ -65,7 +65,7 @@
         }
 
         .company-name {
-            font-size: 16px;
+            font-size: 20px;
             font-weight: bold;
             text-transform: uppercase;
             margin: 0 0 2px 0;
@@ -73,13 +73,13 @@
 
         .company-info {
             margin: 0;
-            font-size: 10px;
+            font-size: 12px;
         }
 
         .meta-table td {
             padding: 1px 2px;
             vertical-align: top;
-            font-size: 10px;
+            font-size: 12px;
         }
 
         .meta-label {
@@ -96,7 +96,7 @@
             width: 100%;
             margin-top: 8px;
             margin-bottom: 2px;
-            font-size: 10px;
+            font-size: 12px;
         }
 
         .invoice-meta > div {
@@ -121,7 +121,7 @@
 
         .invoice-submeta {
             margin-bottom: 4px;
-            font-size: 10px;
+            font-size: 12px;
         }
 
         .items {
@@ -133,7 +133,7 @@
         .items td {
             padding: 3px 3px;
             vertical-align: top;
-            font-size: 10px;
+            font-size: 12px;
         }
 
         .items thead th {
@@ -192,7 +192,7 @@
         .summary-note {
             width: 55%;
             padding-right: 10px;
-            font-size: 10px;
+            font-size: 12px;
         }
 
         .summary-totals {
@@ -201,7 +201,7 @@
 
         .totals-table td {
             padding: 2px 3px;
-            font-size: 10px;
+            font-size: 12px;
         }
 
         .totals-table .label {
@@ -223,7 +223,7 @@
             display: table;
             width: 100%;
             margin-top: 18px;
-            font-size: 10px;
+            font-size: 12px;
         }
 
         .footer-left,
@@ -252,18 +252,19 @@
 
         .terbilang {
             margin-top: 4px;
-            font-size: 10px;
+            font-size: 12px;
             font-style: italic;
         }
 
         @media print {
             @page {
-                size: 241mm 140mm;
-                margin: 4mm 5mm;
+                size: portrait;
+                margin: 6mm;
             }
 
-            body {
-                width: auto;
+            html, body {
+                width: 100%;
+                margin: 0;
                 padding: 0;
             }
         }
