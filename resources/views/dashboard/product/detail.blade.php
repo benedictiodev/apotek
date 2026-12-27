@@ -27,6 +27,10 @@
           Kembali
         </a>
         <div class="flex justify-between items-center">
+          <a href="{{ route('dashboard.product.master.purchase-history', ['id' => request()->route('id')]) }}"
+            class="mr-2 w-fit shadow-lg justify-center rounded-lg bg-emerald-500 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-300">
+            Riwayat Pembelian
+          </a>
           <a href="{{ route('dashboard.product.master.edit-stock', ['id' => request()->route('id')]) }}"
             class="mr-2 w-fit shadow-lg justify-center rounded-lg bg-sky-500 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-sky-700 focus:outline-none focus:ring-4 focus:ring-sky-300">
             Perbarui Stok Produk

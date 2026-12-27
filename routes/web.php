@@ -12,6 +12,7 @@ use App\Http\Controllers\MasterData\SupplierController;
 use App\Http\Controllers\MasterData\UomController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchasePlanController;
 use App\Http\Controllers\StockOpnameController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,8 @@ Route::prefix("/dashboard")->middleware([
 
     Route::prefix("/product")->group(function () {
         Route::get("/", [ProductController::class, 'index'])->name('dashboard.product.master');
+        Route::get("/low-stock", [ProductController::class, 'lowStock'])->name('dashboard.product.low-stock');
+        Route::get("/expired-stock", [ProductController::class, 'expiredStock'])->name('dashboard.product.expired-stock');
         Route::get("/create", [ProductController::class, 'create'])->name('dashboard.product.master.create');
         Route::post("/store", [ProductController::class, 'store'])->name('dashboard.product.master.store');
         Route::post("/api/store", [ProductController::class, 'store_api'])->name('dashboard.product.master.store_api');
@@ -49,6 +52,7 @@ Route::prefix("/dashboard")->middleware([
         Route::put("/{id}/update", [ProductController::class, 'update'])->name('dashboard.product.master.update');
         Route::get("/{id}/edit-stock", [ProductController::class, 'editStock'])->name('dashboard.product.master.edit-stock');
         Route::put("/{id}/update-stock", [ProductController::class, 'updateStock'])->name('dashboard.product.master.update-stock');
+        Route::get("/{id}/purchase-history", [ProductController::class, 'purchaseHistory'])->name('dashboard.product.master.purchase-history');
         Route::delete("/{id}", [ProductController::class, 'destroy'])->name('dashboard.product.master.delete');
         Route::get("/search", [ProductController::class, 'search'])->name('dashboard.product.search');
         Route::prefix("/purchase")->group(function () {
@@ -59,6 +63,18 @@ Route::prefix("/dashboard")->middleware([
             Route::post("/update", [ProductController::class, 'UpdateDetailPurchase'])->name('dashboard.product.purchase.update.detail');
             Route::delete("/{id}", [ProductController::class, 'DeleteDetailPurchase'])->name('dashboard.product.purchase.delete.detail');
             Route::post("/{id}", [ProductController::class, 'confirmationPurchase'])->name('dashboard.product.purchase.confirmation');
+        });
+
+        Route::prefix("/purchase-plan")->group(function () {
+            Route::get("/", [PurchasePlanController::class, 'index'])->name('dashboard.product.purchase-plan');
+            Route::post("/store", [PurchasePlanController::class, 'store'])->name('dashboard.product.purchase-plan.store');
+            Route::get("/history/{productId}", [PurchasePlanController::class, 'purchaseHistory'])->name('dashboard.product.purchase-plan.history');
+            Route::get("/{id}", [PurchasePlanController::class, 'show'])->name('dashboard.product.purchase-plan.show');
+            Route::post("/{id}/items", [PurchasePlanController::class, 'storeItem'])->name('dashboard.product.purchase-plan.items.store');
+            Route::delete("/{id}/items/{itemId}", [PurchasePlanController::class, 'deleteItem'])->name('dashboard.product.purchase-plan.items.delete');
+            Route::post("/{id}/submit", [PurchasePlanController::class, 'submitItems'])->name('dashboard.product.purchase-plan.submit');
+            Route::post("/{id}/finalize", [PurchasePlanController::class, 'finalize'])->name('dashboard.product.purchase-plan.finalize');
+            Route::get("/{id}/print", [PurchasePlanController::class, 'print'])->name('dashboard.product.purchase-plan.print');
         });
     });
 

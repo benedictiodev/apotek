@@ -37,24 +37,36 @@
     <div class="p-4 bg-white rounded-lg shadow-lg 2xl:col-span-2 sm:p-6 mb-4">
       <div class="block items-center justify-between sm:flex md:divide-x md:divide-gray-100 mb-4">
         <div class="mb-4 flex items-center sm:mb-0">
-          <form class="sm:pr-3" action="{{ route('dashboard.order.list') }}" method="GET" id="form-search">
-            <label for="products-search" class="sr-only">Search</label>
-            <div class="relative mt-1 w-48 sm:w-64 xl:w-96">
+          <form class="sm:pr-3 flex items-end gap-2" action="{{ route('dashboard.order.list') }}" method="GET" id="form-search">
+            <div class="relative mt-1 w-48 sm:w-56">
+              <label for="order-search" class="mb-1 block text-xs font-medium text-gray-700">Tanggal</label>
               <input type="date" name="periode" id="order-search"
                 class="block w-full rounded-lg border border-gray-300 p-2.5 text-gray-900 focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
-                value="{{ Request::get('periode') ? Request::get('periode') : Date::now()->format('Y-m-d') }}"
-                onchange="change_search()"
-                max="{{ Carbon\Carbon::now()->format('Y-m-d') }}">
+                value="{{ request('periode', $isSupplier ? '' : \Carbon\Carbon::now()->format('Y-m-d')) }}"
+                onchange="change_search()">
             </div>
+            <div class="relative mt-1 w-48 sm:w-64">
+              <label for="order-id-search" class="mb-1 block text-xs font-medium text-gray-700">Cari Order ID</label>
+              <input type="text" name="q" id="order-id-search"
+                class="block w-full rounded-lg border border-gray-300 p-2.5 text-gray-900 focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
+                placeholder="Cari Order ID..."
+                value="{{ request('q') }}">
+            </div>
+            <div class="mt-1">
+              <button type="submit"
+                class="rounded-lg bg-primary-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300">
+                Cari
+              </button>
+            </div>
+            @if (request('periode') || request('q'))
+              <div class="mt-1">
+                <a href="{{ route('dashboard.order.list') }}"
+                  class="inline-block rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100">
+                  Reset
+                </a>
+              </div>
+            @endif
           </form>
-          {{-- <div class="flex w-full items-center sm:justify-end">
-            <div class="flex space-x-1 pl-2">
-              <a href="#"
-                class="inline-flex cursor-pointer justify-center rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900">
-                <x-fas-trash-alt class="h-6 w-6" />
-              </a>
-            </div>
-          </div> --}}
         </div>
         {{-- @can('master data-produk-tambah') --}}
           <a id="createProductButton"
@@ -68,7 +80,7 @@
         <div class="overflow-x-auto">
           <div class="inline-block min-w-full align-middle">
             <div class="overflow-hidden shadow rounded-t-lg">
-              <table class="min-w-full table-fixed divide-y divide-gray-200">
+              <table class="min-w-max w-full table-auto divide-y divide-gray-200">
                 <thead class="bg-sky-300">
                   <tr>
                     <th scope="col" class="p-4">
@@ -87,6 +99,14 @@
                     <th scope="col" class="p-4 text-left text-base font-bold uppercase text-white">
                       Kasir
                     </th>
+                    @if ($isSupplier)
+                      <th scope="col" class="p-4 text-left text-base font-bold uppercase text-white">
+                        Pelanggan
+                      </th>
+                      <th scope="col" class="p-4 text-left text-base font-bold uppercase text-white">
+                        Jatuh Tempo
+                      </th>
+                    @endif
                     <th scope="col" class="p-4 text-left text-base font-bold uppercase text-white">
                       Metode Pembayaran
                     </th>
@@ -120,6 +140,16 @@
                         <p class="text-sm font-normal text-gray-900">{{ $item->User->name }}
                         </p>
                       </td>
+                      @if ($isSupplier)
+                        <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
+                          <p class="text-sm font-normal text-gray-900">{{ $item->Customer?->name ?? '-' }}
+                          </p>
+                        </td>
+                        <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
+                          <p class="text-sm font-normal text-gray-900">{{ $item->due_date ?? '-' }}
+                          </p>
+                        </td>
+                      @endif
                       <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                         <p class="text-sm font-normal text-gray-900">{{ $item->payment_method }}
                         </p>
@@ -154,24 +184,25 @@
                     </tr>
                   @empty
                     <tr>
-                      <td class="text-center text-base font-light p-4" colspan="8">Data Kosong</td>
+                      <td class="text-center text-base font-light p-4" colspan="{{ $isSupplier ? 9 : 8 }}">Data Kosong</td>
                     </tr>
                   @endforelse
                 </tbody>
-                <tfoot class="bg-sky-300">
-                  <tr>
-                    <th scope="col" colspan="2s"
-                      class="p-4 text-left text-base font-bold uppercase text-white">
-                      Jumlah Total
-                    </th>
-                    <th scope="col" colspan="4"
-                      class="p-4 text-right text-base font-bold uppercase text-white">
-                      {{ format_rupiah($total) }}
-                    </th>
-                    <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">
-                    </th>
-                  </tr>
-                </tfoot>
+                @if ($isOwner)
+                  <tfoot class="bg-sky-300">
+                    <tr>
+                      <th scope="col" colspan="{{ $isSupplier ? 7 : 5 }}"
+                        class="p-4 text-left text-base font-bold uppercase text-white">
+                        Jumlah Total
+                      </th>
+                      <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">
+                        {{ format_rupiah($total) }}
+                      </th>
+                      <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">
+                      </th>
+                    </tr>
+                  </tfoot>
+                @endif
               </table>
             </div>
           </div>

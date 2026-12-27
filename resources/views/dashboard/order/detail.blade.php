@@ -1,6 +1,9 @@
 @extends('layouts.index')
 
 @section('main')
+    @php
+        $hasSupplierDiscount = $orders->Orders->contains(fn ($item) => $item->supplier_discount !== null);
+    @endphp
     <div class="">
         <div class="mb-4">
             <nav class="mb-5 flex" aria-label="Breadcrumb">
@@ -28,7 +31,7 @@
                 <button type="button"
                     class="text-white bg-success box-border border border-transparent hover:bg-success-strong focus:ring-4 focus:ring-success-medium shadow-xs font-medium leading-5 rounded-full text-sm px-5 py-1.5 focus:outline-none"
                     onclick="print()">
-                    Cetak Struk
+                    {{ $isSupplier ? 'Cetak Faktur' : 'Cetak Struk' }}
                 </button>
             </div>
         </div>
@@ -73,6 +76,17 @@
                                                 <td class="p-4 text-sm font-normal text-gray-900">
                                                     {{ format_rupiah($orders->total_payment) }}</td>
                                             </tr>
+                                            @if ($orders->due_date)
+                                                <tr>
+                                                    <th class="p-4 text-left text-base font-bold uppercase text-gray-500">
+                                                        Jatuh Tempo
+                                                    </th>
+                                                    <td class="p-4 text-sm font-normal text-gray-900">
+                                                        {{ $orders->due_date }}</td>
+                                                    <th class="p-4 text-left text-base font-bold uppercase text-gray-500"></th>
+                                                    <td class="p-4 text-sm font-normal text-gray-900"></td>
+                                                </tr>
+                                            @endif
                                         </thead>
                                     </table>
                                 </div>
@@ -160,6 +174,12 @@
                                                         {{ format_rupiah($item->total_discount) }}
                                                     </td> --}}
                                                     <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
+                                                        @if ($item->supplier_discount !== null)
+                                                            <div class="text-xs text-gray-400">
+                                                                Diskon Supplier {{ $item->supplier_discount }}% (
+                                                                {{ format_rupiah($item->total_supplier_discount) }})
+                                                            </div>
+                                                        @endif
                                                         {{ format_rupiah($item->amount) }}
                                                     </td>
                                                 </tr>
@@ -187,6 +207,15 @@
                                                 <td class="text-end p-2 text-base font-bold uppercase text-white">
                                                     {{ format_rupiah($orders->total_tax) }}</td>
                                             </tr> --}}
+                                            @if ($hasSupplierDiscount)
+                                                <tr>
+                                                    <td colspan="6"
+                                                        class="text-end p-2 text-base font-bold uppercase text-white">
+                                                        Total Diskon Supplier</td>
+                                                    <td class="text-end p-2 text-base font-bold uppercase text-white">
+                                                        {{ format_rupiah($orders->Orders->sum('total_supplier_discount')) }}</td>
+                                                </tr>
+                                            @endif
                                             <tr>
                                                 <td colspan="6"
                                                     class="text-end p-2 text-base font-bold uppercase text-white">

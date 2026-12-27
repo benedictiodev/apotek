@@ -21,4 +21,9 @@ class ProductPurchaseDetail extends Model
     {
         return $this->belongsTo(ProductStock::class, 'product_stok_id');
     }
+
+    public function Purchase()
+    {
+        return $this->belongsTo(ProductPurchase::class, 'product_purchase_id');
+    }
 }

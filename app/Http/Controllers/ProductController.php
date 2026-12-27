@@ -60,6 +60,142 @@ class ProductController extends Controller
         ]);
     }
 
+    public function lowStock(Request $request)
+    {
+        $stockTotals = ProductStock::query()
+            ->select('product_id', DB::raw('SUM(stock) as total_stock'))
+            ->groupBy('product_id');
+
+        $data = Product::query()
+            ->select(
+                'products.id',
+                'products.code',
+                'products.name',
+                'products.stock_minimal',
+                'master_product_categories.name as category_name',
+                'master_uom.name as uom_name',
+                'products.location',
+                DB::raw('COALESCE(stock_totals.total_stock, 0) as total_stock')
+            )
+            ->leftJoin('master_uom', 'products.base_uom_id', '=', 'master_uom.id')
+            ->leftJoin('master_product_categories', 'products.product_category_id', '=', 'master_product_categories.id')
+            ->leftJoinSub($stockTotals, 'stock_totals', function ($join) {
+                $join->on('stock_totals.product_id', '=', 'products.id');
+            })
+            ->where('products.company_id', Auth::user()->company_id)
+            ->whereRaw('COALESCE(stock_totals.total_stock, 0) < products.stock_minimal')
+            ->where(function ($query) use ($request) {
+                $query->where('products.name', 'like', '%' . $request->search . '%')
+                    ->orWhere('products.code', 'like', '%' . $request->search . '%');
+            })
+            ->orderByRaw('products.stock_minimal - COALESCE(stock_totals.total_stock, 0) DESC')
+            ->paginate(10);
+
+        return view('dashboard.product.low-stock', [
+            'data' => $data
+        ]);
+    }
+
+    public function expiredStock(Request $request)
+    {
+        $today = Carbon::today();
+
+        $in2Months = $today->copy()->addMonths(2)->toDateString();
+
+        $data = ProductStock::query()
+            ->select(
+                'product_stocks.id',
+                'product_stocks.batch',
+                'product_stocks.stock',
+                'product_stocks.expired_date',
+                'products.id as product_id',
+                'products.code as product_code',
+                'products.name as product_name',
+                'master_product_categories.name as category_name',
+                'master_uom.name as uom_name',
+                'products.location'
+            )
+            ->join('products', 'products.id', '=', 'product_stocks.product_id')
+            ->leftJoin('master_product_categories', 'products.product_category_id', '=', 'master_product_categories.id')
+            ->leftJoin('master_uom', 'products.base_uom_id', '=', 'master_uom.id')
+            ->where('products.company_id', Auth::user()->company_id)
+            ->where('product_stocks.stock', '>', 0)
+            ->whereNotNull('product_stocks.expired_date')
+            // Hanya tampilkan batch yang sudah expired atau akan expired dalam 2 bulan.
+            ->whereDate('product_stocks.expired_date', '<=', $in2Months)
+            ->where(function ($query) use ($request) {
+                $query->where('products.name', 'like', '%' . $request->search . '%')
+                    ->orWhere('products.code', 'like', '%' . $request->search . '%')
+                    ->orWhere('product_stocks.batch', 'like', '%' . $request->search . '%');
+            });
+
+        if ($request->filled('status')) {
+            $status = $request->status;
+            $data->where(function ($query) use ($status, $today) {
+                $in1Week = $today->copy()->addWeek()->toDateString();
+                $in2Weeks = $today->copy()->addWeeks(2)->toDateString();
+                $in1Month = $today->copy()->addMonth()->toDateString();
+                $in2Months = $today->copy()->addMonths(2)->toDateString();
+                $todayStr = $today->toDateString();
+
+                if ($status === 'expired') {
+                    $query->whereDate('product_stocks.expired_date', '<', $todayStr);
+                } elseif ($status === '1_week') {
+                    $query->whereDate('product_stocks.expired_date', '>=', $todayStr)
+                        ->whereDate('product_stocks.expired_date', '<=', $in1Week);
+                } elseif ($status === '2_weeks') {
+                    $query->whereDate('product_stocks.expired_date', '>', $in1Week)
+                        ->whereDate('product_stocks.expired_date', '<=', $in2Weeks);
+                } elseif ($status === '1_month') {
+                    $query->whereDate('product_stocks.expired_date', '>', $in2Weeks)
+                        ->whereDate('product_stocks.expired_date', '<=', $in1Month);
+                } elseif ($status === '2_months') {
+                    $query->whereDate('product_stocks.expired_date', '>', $in1Month)
+                        ->whereDate('product_stocks.expired_date', '<=', $in2Months);
+                }
+            });
+        }
+
+        $data = $data
+            ->orderBy('product_stocks.expired_date', 'asc')
+            ->paginate(15);
+
+        $data->getCollection()->transform(function ($item) use ($today) {
+            $expiredDate = Carbon::parse($item->expired_date)->startOfDay();
+            $diffDays = $today->copy()->startOfDay()->diffInDays($expiredDate, false); // negative if expired
+
+            if ($diffDays < 0) {
+                $item->expiry_status = 'expired';
+                $item->expiry_label = 'Sudah Expired';
+                $item->expiry_badge = 'bg-red-100 text-red-800';
+            } elseif ($diffDays <= 7) {
+                $item->expiry_status = '1_week';
+                $item->expiry_label = 'Expired dalam 1 Minggu';
+                $item->expiry_badge = 'bg-orange-100 text-orange-800';
+            } elseif ($diffDays <= 14) {
+                $item->expiry_status = '2_weeks';
+                $item->expiry_label = 'Expired dalam 2 Minggu';
+                $item->expiry_badge = 'bg-amber-100 text-amber-800';
+            } elseif ($diffDays <= 30) {
+                $item->expiry_status = '1_month';
+                $item->expiry_label = 'Expired dalam 1 Bulan';
+                $item->expiry_badge = 'bg-yellow-100 text-yellow-800';
+            } else {
+                $item->expiry_status = '2_months';
+                $item->expiry_label = 'Expired dalam 2 Bulan';
+                $item->expiry_badge = 'bg-lime-100 text-lime-800';
+            }
+
+            $item->days_left = $diffDays;
+            return $item;
+        });
+
+        return view('dashboard.product.expired-stock', [
+            'data' => $data,
+            'selectedStatus' => $request->status,
+        ]);
+    }
+
     public function create()
     {
 
@@ -593,9 +729,16 @@ class ProductController extends Controller
             $purchaseDetail = ProductPurchaseDetail::where('product_purchase_id', $id)->get();
             foreach ($purchaseDetail as $item) {
                 $productStock = ProductStock::where('id', $item->product_stok_id)->first();
-                ProductStock::where('id', $item->product_id)->update([
+                ProductStock::where('id', $item->product_stok_id)->update([
                     'stock' => $productStock->stock + $item->quantity_on_base_uom
                 ]);
+
+                if ($productPurchase->supplier_id) {
+                    ProductSupplier::firstOrCreate([
+                        'supplier_id' => $productPurchase->supplier_id,
+                        'product_id' => $item->product_id,
+                    ]);
+                }
 
                 StockLog::create([
                     'product_id' => $item->product_id,
@@ -645,6 +788,32 @@ class ProductController extends Controller
             DB::rollBack();
             return redirect()->route('dashboard.product.purchase.show', ['id' => $id])->with('failed', "Gagal konfirmasi pembelian produk");
         }
+    }
+
+    public function purchaseHistory($id)
+    {
+        $product = Product::query()
+            ->where('company_id', Auth::user()->company_id)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        $details = ProductPurchaseDetail::query()
+            ->with(['Purchase.Supplier', 'Stock'])
+            ->where('product_id', $product->id)
+            ->whereHas('Purchase', function ($query) {
+                $query->where('company_id', Auth::user()->company_id)
+                    ->where('status', 'Done');
+            })
+            ->get()
+            ->sortByDesc(function ($item) {
+                return optional($item->Purchase)->date . '-' . $item->id;
+            })
+            ->values();
+
+        return view('dashboard.product.purchase-history', [
+            'product' => $product,
+            'details' => $details,
+        ]);
     }
 
     public function editStock($id)

@@ -63,6 +63,13 @@
             </div>
 
             <div>
+              <label for="npwp" class="mb-2 block text-sm font-medium text-gray-900">NPWP</label>
+              <input type="text" name="npwp" id="npwp"
+                class="block w-full rounded-lg border border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
+                placeholder="NPWP (misal: 320.408.250.5-610.003)">
+            </div>
+
+            <div>
               <label for="phone_number" class="mb-2 block text-sm font-medium text-gray-900">Nomor Telfon</label>
               <input type="text" name="phone_number" id="phone_number"
                 class="block w-full rounded-lg border border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
