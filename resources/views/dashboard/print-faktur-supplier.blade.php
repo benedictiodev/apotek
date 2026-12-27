@@ -20,7 +20,6 @@
             line-height: 1.4;
             color: #000;
             width: 100%;
-            max-width: 211mm;
         }
 
         table {
@@ -260,17 +259,13 @@
         }
 
         @media print {
-            /* Kertas continuous 9 1/2" x 11", 2 faktur per lembar (5 1/2" = 139,7mm).
-               Sobekan kiri/kanan masing-masing 1/2" (12,7mm) + jarak tambahan ~2,3mm
-               => margin kiri/kanan 15mm simetris, area cetak 211mm. */
             @page {
-                size: 241mm 139.7mm;
-                margin: 6mm 15mm;
+                size: portrait;
+                margin: 8mm 10mm;
             }
 
             html, body {
                 width: 100%;
-                max-width: none;
                 margin: 0;
                 padding: 0;
             }
