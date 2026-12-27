@@ -25,6 +25,8 @@
         table {
             width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
+            word-wrap: break-word;
         }
 
         .text-right {
@@ -131,9 +133,10 @@
 
         .items th,
         .items td {
-            padding: 3px 3px;
+            padding: 2px 2px;
             vertical-align: top;
             font-size: 12px;
+            font-weight: bold;
         }
 
         .items thead th {
@@ -142,38 +145,37 @@
         }
 
         .items .col-no {
-            width: 28px;
+            width: 4%;
             text-align: center;
         }
 
         .items .col-name {
+            width: 35%;
             text-align: left;
         }
 
         .items .col-qty {
-            width: 80px;
+            width: 12%;
             text-align: right;
-            padding-right: 14px;
         }
 
         .items .col-batch {
-            width: 110px;
+            width: 13%;
             text-align: left;
-            padding-left: 10px;
         }
 
         .items .col-price {
-            width: 90px;
+            width: 12%;
             text-align: right;
         }
 
         .items .col-disc {
-            width: 55px;
+            width: 8%;
             text-align: right;
         }
 
         .items .col-total {
-            width: 100px;
+            width: 16%;
             text-align: right;
         }
 
@@ -259,13 +261,23 @@
         @media print {
             @page {
                 size: portrait;
-                margin: 6mm;
+                margin: 8mm 10mm 8mm 6mm;
             }
 
             html, body {
                 width: 100%;
                 margin: 0;
-                padding: 0;
+                padding: 0 4mm 0 0;
+            }
+
+            .meta-table td,
+            .invoice-meta,
+            .invoice-submeta,
+            .summary-note,
+            .totals-table td,
+            .footer,
+            .terbilang {
+                font-weight: bold;
             }
         }
     </style>
