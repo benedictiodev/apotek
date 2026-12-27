@@ -261,13 +261,13 @@
         @media print {
             @page {
                 size: portrait;
-                margin: 8mm 10mm 8mm 6mm;
+                margin: 8mm 10mm;
             }
 
             html, body {
                 width: 100%;
                 margin: 0;
-                padding: 0 4mm 0 0;
+                padding: 0;
             }
 
             .meta-table td,
