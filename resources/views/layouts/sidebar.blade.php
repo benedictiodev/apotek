@@ -152,40 +152,18 @@
                         </a>
                     </li> --}}
 
-                    {{-- COMPANY --}}
-                    @canany(['toko-profil-lihat', 'toko-pengaturan-lihat'])
+                    {{-- COMPANY SETTING --}}
+                    @if (Auth::user()->is_owner)
                         <li>
-                            <button type="button"
-                                class="flex sidebar_base group {{ str_contains(Request::route()->getName(), 'dashboard.company.') ? 'active_sidebar' : '' }}"
-                                aria-controls="dropdown-company" data-collapse-toggle="dropdown-company">
-                                <x-fas-building
-                                    class="w-6 h-6 text-gray-500 transition duration-75 mr-1 {{ str_contains(Request::route()->getName(), 'dashboard.company.') ? 'text-white' : '' }}" />
-                                <span class="flex-1 ml-3 text-left whitespace-nowrap" sidebar-toggle-item>Toko</span>
-                                <x-fas-chevron-down
-                                    class="w-4 h-4 text-gray-500 transition duration-75 mr-1 {{ str_contains(Request::route()->getName(), 'dashboard.company.') ? 'text-white' : '' }}" />
-                            </button>
-                            <ul id="dropdown-company"
-                                class="{{ str_contains(Request::route()->getName(), 'dashboard.company.') ? '' : 'hidden' }} py-2 space-y-2">
-                                @can('toko-profil-lihat')
-                                    <li>
-                                        <a href="{{ route('dashboard.company.profile') }}"
-                                            class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.company.profile') ? 'active_sidebar' : '' }}">
-                                            Profil
-                                        </a>
-                                    </li>
-                                @endcan
-                                @can('toko-pengaturan-lihat')
-                                    <li>
-                                        <a href="{{ route('dashboard.company.setting') }}"
-                                            class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.company.setting') ? 'active_sidebar' : '' }}">
-                                            Pengaturan
-                                        </a>
-                                    </li>
-                                @endcan
-                            </ul>
+                            <a href="{{ route('dashboard.company.setting') }}"
+                                class="flex sidebar_base group {{ str_contains(Request::route()->getName(), 'dashboard.company.setting') ? 'active_sidebar' : '' }}">
+                                <x-fas-cog
+                                    class="w-6 h-6 text-gray-500 transition duration-75 {{ str_contains(Request::route()->getName(), 'dashboard.company.setting') ? 'text-white' : '' }}" />
+                                <span class="ml-3" sidebar-toggle-item>Pengaturan</span>
+                            </a>
                         </li>
-                    @endcanany
-                    {{-- END COMPANY --}}
+                    @endif
+                    {{-- END COMPANY SETTING --}}
 
                     {{-- MASTER DATA --}}
                     {{-- @canany(['master data-produk kategori-lihat', 'master data-produk-lihat', 'master data-tipe dana-lihat', 'master data-keterangan arus kas-lihat']) --}}

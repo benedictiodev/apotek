@@ -76,12 +76,14 @@ class OrderController extends Controller
             ->where('company_id', Auth::user()->company_id)
             ->get();
 
-        $isSupplier = Auth::user()->company?->isSupplier() ?? false;
+        $company = Auth::user()->company;
+        $isSupplier = $company?->isSupplier() ?? false;
 
         return view('dashboard.order.create', [
             'customers' => $customers,
             'paymentMethod' => $paymentMethod,
             'isSupplier' => $isSupplier,
+            'isAutoPrint' => $company?->isAutoPrintEnabled() ?? true,
         ]);
     }
 

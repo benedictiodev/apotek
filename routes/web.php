@@ -13,6 +13,7 @@ use App\Http\Controllers\MasterData\UomController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchasePlanController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockOpnameController;
 use Illuminate\Support\Facades\Route;
 
@@ -84,6 +85,11 @@ Route::prefix("/dashboard")->middleware([
         Route::post("/store", [OrderController::class, 'store'])->name('dashboard.order.store');
         Route::get("/{id}/show", [OrderController::class, 'showDetailOrder'])->name('dashboard.order.detail');
         Route::get("/{id}/print", [OrderController::class, 'printReceipt'])->name('dashboard.order.print');
+    });
+
+    Route::prefix("/company")->group(function () {
+        Route::get("/setting", [SettingController::class, 'edit'])->name('dashboard.company.setting');
+        Route::put("/setting", [SettingController::class, 'update'])->name('dashboard.company.setting.update');
     });
 
     Route::prefix("/finance")->group(function () {

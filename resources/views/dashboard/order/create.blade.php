@@ -278,7 +278,8 @@
                                     <div class="mb-3">
                                         <label class="mb-2 flex items-center gap-3 text-sm font-medium text-gray-900">
                                             <input type="checkbox" name="is_print" value="1" id="is_print"
-                                                class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                                {{ ($isAutoPrint ?? true) ? 'checked' : '' }}>
                                             {{ $isSupplier ? 'Cetak Faktur' : 'Cetak Struk' }}
                                         </label>
                                     </div>
@@ -371,6 +372,7 @@
         }
 
         const isSupplier = @json($isSupplier);
+        const isAutoPrint = @json($isAutoPrint ?? true);
 
         let sequence = 0;
         let dataProduct = [];
@@ -671,6 +673,8 @@
         });
 
         const open_modal_confirm_order = () => {
+            $('#is_print').prop('checked', isAutoPrint);
+
             if (sequence > 0) {
                 let totalPrice = 0;
                 $('[id^="total_price-"]').each(function() {
