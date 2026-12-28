@@ -1274,6 +1274,9 @@
     border-top-width: calc(1px * var(--tw-divide-y-reverse));
     border-bottom-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
   }
+  :where(.divide-blue-200 > :not(:last-child)) {
+    border-color: var(--color-blue-200);
+  }
   :where(.divide-gray-100 > :not(:last-child)) {
     border-color: var(--color-gray-100);
   }
@@ -1464,6 +1467,9 @@
   }
   .border-black {
     border-color: var(--color-black);
+  }
+  .border-blue-200 {
+    border-color: var(--color-blue-200);
   }
   .border-blue-600 {
     border-color: var(--color-blue-600);
@@ -3472,6 +3478,25 @@
     &:hover {
       @media (hover: hover) {
         background-color: var(--color-sky-400) !important;
+      }
+    }
+  }
+  .sidebar-supplier .sidebar_base {
+    color: var(--color-blue-950);
+    &:hover {
+      @media (hover: hover) {
+        background-color: var(--color-blue-200);
+      }
+    }
+  }
+  .sidebar-supplier .active_sidebar {
+    background-color: var(--color-blue-700) !important;
+    color: var(--color-white) !important;
+    --tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+    &:hover {
+      @media (hover: hover) {
+        background-color: var(--color-blue-600) !important;
       }
     }
   }

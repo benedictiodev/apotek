@@ -1,9 +1,12 @@
+@php
+    $isSupplierCompany = Auth::user()->company?->isSupplier() ?? false;
+@endphp
 <aside id="sidebar"
-    class="fixed top-0 left-0 z-[11] flex flex-col flex-shrink-0 w-64 h-full pt-16 font-normal duration-75 lg:flex transition-width hidden"
+    class="fixed top-0 left-0 z-[11] flex flex-col flex-shrink-0 w-64 h-full pt-16 font-normal duration-75 lg:flex transition-width hidden {{ $isSupplierCompany ? 'sidebar-supplier' : '' }}"
     aria-label="Sidebar">
-    <div class="relative flex flex-col flex-1 min-h-0 pt-0 bg-white shadow-lg rounded-br-xl">
+    <div class="relative flex flex-col flex-1 min-h-0 pt-0 {{ $isSupplierCompany ? 'bg-blue-100 border-r border-blue-200' : 'bg-white' }} shadow-lg rounded-br-xl">
         <div class="flex flex-col flex-1 pt-5 pb-4 overflow-y-auto">
-            <div class="flex-1 px-3 space-y-1 bg-white divide-y divide-gray-200">
+            <div class="flex-1 px-3 space-y-1 {{ $isSupplierCompany ? 'bg-blue-100 divide-blue-200' : 'bg-white divide-gray-200' }} divide-y">
                 <ul class="pb-2 space-y-2">
                     <li>
                         <a href="{{ route('dashboard') }}"

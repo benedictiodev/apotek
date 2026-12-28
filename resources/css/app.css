@@ -22,4 +22,12 @@
     .active_sidebar {
         @apply !bg-blue-400 !text-white shadow-md hover:!bg-sky-400;
     }
+
+    /* Sidebar theme for Supplier company type */
+    .sidebar-supplier .sidebar_base {
+        @apply text-blue-950 hover:bg-blue-200;
+    }
+    .sidebar-supplier .active_sidebar {
+        @apply !bg-blue-700 !text-white shadow-md hover:!bg-blue-600;
+    }
 }
