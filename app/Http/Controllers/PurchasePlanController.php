@@ -47,8 +47,7 @@ class PurchasePlanController extends Controller
             'created_by' => Auth::id(),
         ]);
 
-        return redirect()->route('dashboard.product.purchase-plan.show', $plan->id)
-            ->with('success', 'Rencana pembelian berhasil dibuat.');
+        return redirect()->route('dashboard.product.purchase-plan.show', $plan->id);
     }
 
     public function show($id)
@@ -84,7 +83,7 @@ class PurchasePlanController extends Controller
         $request->validate([
             'product_name' => 'required_without:product_id|nullable|string|max:255',
             'product_id' => 'nullable|integer',
-            'quantity' => 'required|numeric|min:0.01',
+            'stock_available' => 'required|numeric|min:0',
             'uom' => 'nullable|string|max:100',
         ]);
 
@@ -115,12 +114,13 @@ class PurchasePlanController extends Controller
             'product_name' => $name,
             'product_code' => $code,
             'uom' => $uom,
-            'quantity' => $request->quantity,
+            'stock_available' => $request->stock_available,
+            'purchase_quantity' => null,
+            'quantity' => $request->stock_available, // kompatibilitas kolom lama
             'notes' => $request->notes,
         ]);
 
-        return redirect()->route('dashboard.product.purchase-plan.show', $plan->id)
-            ->with('success', 'Produk berhasil ditambahkan ke rencana.');
+        return redirect()->route('dashboard.product.purchase-plan.show', $plan->id);
     }
 
     public function deleteItem($id, $itemId)
@@ -165,6 +165,8 @@ class PurchasePlanController extends Controller
             'items' => 'required|array',
             'items.*.supplier_id' => 'nullable|integer',
             'items.*.supplier_name' => 'nullable|string|max:255',
+            'items.*.purchase_quantity' => 'required|numeric|min:0.01',
+            'items.*.uom' => 'nullable|string|max:100',
         ]);
 
         try {
@@ -177,6 +179,8 @@ class PurchasePlanController extends Controller
 
                 $supplierId = $payload['supplier_id'] ?? null;
                 $supplierName = trim((string)($payload['supplier_name'] ?? ''));
+                $purchaseQuantity = $payload['purchase_quantity'] ?? null;
+                $uom = trim((string)($payload['uom'] ?? ''));
 
                 // if manual supplier name provided and no supplier selected, create/find master supplier
                 if (!$supplierId && $supplierName !== '') {
@@ -208,18 +212,22 @@ class PurchasePlanController extends Controller
                 $item->update([
                     'supplier_id' => $supplierId ?: null,
                     'supplier_name' => $supplierName,
+                    'purchase_quantity' => $purchaseQuantity,
+                    'uom' => $uom !== '' ? $uom : $item->uom,
+                    'quantity' => $purchaseQuantity, // sinkronkan ke kolom lama
                 ]);
             }
 
-            // ensure all items have supplier
+            // ensure all items have supplier and purchase quantity
             $missing = PurchasePlanItem::where('purchase_plan_id', $plan->id)
                 ->where(function ($q) {
-                    $q->whereNull('supplier_id')->whereNull('supplier_name');
+                    $q->where(function ($q2) {
+                        $q2->whereNull('supplier_id')->whereNull('supplier_name');
+                    })->orWhereNull('purchase_quantity');
                 })->count();
-            // allow missing? better require
             if ($missing > 0) {
                 DB::rollBack();
-                return redirect()->back()->with('failed', 'Masih ada produk yang belum dipilih suppliernya.');
+                return redirect()->back()->with('failed', 'Masih ada produk yang belum lengkap (supplier / jumlah beli).');
             }
 
             $plan->update(['status' => 'DONE']);

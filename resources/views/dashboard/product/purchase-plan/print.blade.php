@@ -67,18 +67,24 @@
             <th class="text-center" style="width: 40px;">No</th>
             <th>Nama Produk</th>
             <th style="width: 120px;">Kode</th>
-            <th style="width: 90px;">Jumlah</th>
+            <th style="width: 90px;">Stok Tersedia</th>
+            <th style="width: 90px;">Jumlah Beli</th>
             <th style="width: 80px;">Satuan</th>
             <th>Catatan</th>
           </tr>
         </thead>
         <tbody>
           @foreach($groupItems as $i => $item)
+            @php
+              $stockAvailable = $item->stock_available ?? null;
+              $purchaseQty = $item->purchase_quantity ?? $item->quantity;
+            @endphp
             <tr>
               <td class="text-center">{{ $i + 1 }}</td>
               <td>{{ $item->product_name }}</td>
               <td>{{ $item->product_code ?? '-' }}</td>
-              <td>{{ rtrim(rtrim(number_format((float)$item->quantity, 2, '.', ''), '0'), '.') }}</td>
+              <td>{{ $stockAvailable !== null ? rtrim(rtrim(number_format((float)$stockAvailable, 2, '.', ''), '0'), '.') : '-' }}</td>
+              <td>{{ $purchaseQty !== null ? rtrim(rtrim(number_format((float)$purchaseQty, 2, '.', ''), '0'), '.') : '-' }}</td>
               <td>{{ $item->uom ?? '-' }}</td>
               <td>{{ $item->notes ?? '-' }}</td>
             </tr>

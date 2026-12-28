@@ -7,7 +7,7 @@
   .select2-container .select2-selection--single {
     height: 42px;
     border: 1px solid #d1d5db;
-    border-radius: 0.5rem; /* samakan dengan rounded-lg */
+    border-radius: 0.5rem;
     background-color: #fff;
     box-sizing: border-box;
   }
@@ -22,30 +22,18 @@
     height: 40px;
     right: 8px;
   }
-  .select2-container--default .select2-selection--single .select2-selection__placeholder {
-    color: #6b7280;
-  }
+  .select2-container--default .select2-selection--single .select2-selection__placeholder { color: #6b7280; }
   .select2-container--default.select2-container--focus .select2-selection--single,
   .select2-container--default.select2-container--open .select2-selection--single {
     border-color: #2563eb;
     outline: none;
     box-shadow: 0 0 0 1px #2563eb;
   }
-  .select2-dropdown {
-    border-color: #d1d5db;
-    border-radius: 0.5rem;
-    overflow: hidden;
-  }
+  .select2-dropdown { border-color: #d1d5db; border-radius: 0.5rem; overflow: hidden; }
   .select2-container--default .select2-search--dropdown .select2-search__field {
-    border: 1px solid #d1d5db;
-    border-radius: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-    outline: none;
+    border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; outline: none;
   }
-  .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
-    background-color: #2563eb;
-  }
+  .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background-color: #2563eb; }
 </style>
 @endpush
 
@@ -77,9 +65,9 @@
         <h1 class="text-xl font-semibold text-gray-900 sm:text-2xl">Detail Rencana Pembelian</h1>
         <p class="mt-1 text-sm text-gray-500">
           @if($plan->status === 'DRAFT')
-            Tahap 1: Tambahkan produk yang akan dibeli, lalu submit untuk memilih supplier.
+            Tahap 1: Tambahkan produk dan stok yang masih tersedia, lalu submit untuk memilih supplier.
           @elseif($plan->status === 'SUPPLIER_SELECTION')
-            Tahap 2: Pilih supplier untuk setiap produk, lalu submit untuk menyelesaikan rencana.
+            Tahap 2: Pilih supplier, isi jumlah yang akan dibeli dan satuan untuk setiap produk, lalu selesaikan.
           @else
             Rencana selesai. Anda dapat mencetak data ini.
           @endif
@@ -88,9 +76,7 @@
       <div class="flex gap-2">
         <a href="{{ route('dashboard.product.purchase-plan') }}" class="rounded-lg bg-slate-400 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-700">Kembali</a>
         @if($plan->status === 'DONE')
-          <a href="{{ route('dashboard.product.purchase-plan.print', $plan->id) }}" target="_blank" class="rounded-lg bg-green-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-800">
-            Cetak Semua
-          </a>
+          <a href="{{ route('dashboard.product.purchase-plan.print', $plan->id) }}" target="_blank" class="rounded-lg bg-green-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-800">Cetak Semua</a>
         @endif
       </div>
     </div>
@@ -134,7 +120,6 @@
           <input type="hidden" name="product_id" id="product_id">
           <input type="hidden" name="product_code" id="product_code">
 
-          {{-- Baris 1: Cari produk --}}
           <div class="mb-4">
             <label class="mb-2 block text-sm font-medium text-gray-900">Cari Produk (master)</label>
             <div class="flex gap-2">
@@ -147,14 +132,12 @@
               </button>
             </div>
             <p class="mt-1 text-xs text-gray-500">Pilih dari hasil pencarian, atau isi nama produk manual untuk produk baru.</p>
-
             <div id="search-result" class="mt-3 hidden">
               <div class="text-sm font-medium text-gray-700 mb-2">Hasil pencarian (klik untuk memilih):</div>
               <div id="search-result-list" class="divide-y divide-gray-200 border rounded-lg bg-white max-h-56 overflow-y-auto"></div>
             </div>
           </div>
 
-          {{-- Baris 2: Nama, Jumlah, Satuan, Catatan, Tombol --}}
           <div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
             <div class="md:col-span-3">
               <label for="product_name" class="mb-2 block text-sm font-medium text-gray-900">Nama Produk</label>
@@ -163,8 +146,8 @@
                 placeholder="Nama produk">
             </div>
             <div class="md:col-span-2">
-              <label for="quantity" class="mb-2 block text-sm font-medium text-gray-900">Jumlah</label>
-              <input type="number" step="0.01" min="0.01" name="quantity" id="quantity" required
+              <label for="stock_available" class="mb-2 block text-sm font-medium text-gray-900">Stok Tersedia</label>
+              <input type="number" step="0.01" min="0" name="stock_available" id="stock_available" required
                 class="block w-full rounded-lg border border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
                 placeholder="0">
             </div>
@@ -185,10 +168,7 @@
                 placeholder="Catatan (opsional)">
             </div>
             <div class="md:col-span-2">
-              <button type="submit"
-                class="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800">
-                Tambah
-              </button>
+              <button type="submit" class="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800">Tambah</button>
             </div>
           </div>
         </form>
@@ -203,18 +183,26 @@
               <th class="p-4 text-left text-base font-bold uppercase text-white w-12">No</th>
               <th class="p-4 text-left text-base font-bold uppercase text-white">Produk</th>
               <th class="p-4 text-left text-base font-bold uppercase text-white">Kode</th>
-              <th class="p-4 text-left text-base font-bold uppercase text-white">Jumlah</th>
-              <th class="p-4 text-left text-base font-bold uppercase text-white">Satuan</th>
-              <th class="p-4 text-left text-base font-bold uppercase text-white">Catatan</th>
-              @if($plan->status !== 'DRAFT')
-                <th class="p-4 text-left text-base font-bold uppercase text-white" style="min-width:260px;">Supplier</th>
+              <th class="p-4 text-left text-base font-bold uppercase text-white">Stok Tersedia</th>
+              @if($plan->status === 'DRAFT')
+                <th class="p-4 text-left text-base font-bold uppercase text-white">Satuan</th>
+                <th class="p-4 text-left text-base font-bold uppercase text-white">Catatan</th>
+              @else
+                <th class="p-4 text-left text-base font-bold uppercase text-white">Jumlah Beli</th>
+                <th class="p-4 text-left text-base font-bold uppercase text-white">Satuan</th>
+                <th class="p-4 text-left text-base font-bold uppercase text-white" style="min-width:300px;">Supplier</th>
+                <th class="p-4 text-left text-base font-bold uppercase text-white">Catatan</th>
               @endif
               <th class="p-4 text-center text-base font-bold uppercase text-white">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200 bg-white">
             @forelse ($items as $index => $item)
-              <tr class="hover:bg-gray-50">
+              @php
+                $stockAvailable = $item->stock_available ?? $item->quantity;
+                $purchaseQty = $item->purchase_quantity ?? ($plan->status === 'DONE' ? $item->quantity : null);
+              @endphp
+              <tr class="hover:bg-gray-50 align-top">
                 <td class="p-4 text-sm text-gray-900">{{ $index + 1 }}</td>
                 <td class="p-4 text-sm text-gray-900">
                   <div class="font-medium">{{ $item->product_name }}</div>
@@ -223,11 +211,38 @@
                   @endif
                 </td>
                 <td class="p-4 text-sm text-gray-900">{{ $item->product_code ?? '-' }}</td>
-                <td class="p-4 text-sm text-gray-900">{{ rtrim(rtrim(number_format((float)$item->quantity, 2, '.', ''), '0'), '.') }}</td>
-                <td class="p-4 text-sm text-gray-900">{{ $item->uom ?? '-' }}</td>
-                <td class="p-4 text-sm text-gray-900">{{ $item->notes ?? '-' }}</td>
+                <td class="p-4 text-sm text-gray-900">{{ rtrim(rtrim(number_format((float)($stockAvailable ?? 0), 2, '.', ''), '0'), '.') }}</td>
 
-                @if($plan->status !== 'DRAFT')
+                @if($plan->status === 'DRAFT')
+                  <td class="p-4 text-sm text-gray-900">{{ $item->uom ?? '-' }}</td>
+                  <td class="p-4 text-sm text-gray-900">{{ $item->notes ?? '-' }}</td>
+                @else
+                  <td class="p-4 text-sm text-gray-900">
+                    @if($plan->status === 'SUPPLIER_SELECTION')
+                      <input type="number" step="0.01" min="0.01" name="items[{{ $item->id }}][purchase_quantity]" form="form-finalize"
+                        value="{{ old("items.$item->id.purchase_quantity", $purchaseQty) }}"
+                        class="block w-full min-w-[100px] rounded-lg border border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
+                        placeholder="0" required>
+                    @else
+                      {{ $purchaseQty !== null ? rtrim(rtrim(number_format((float)$purchaseQty, 2, '.', ''), '0'), '.') : '-' }}
+                    @endif
+                  </td>
+                  <td class="p-4 text-sm text-gray-900">
+                    @if($plan->status === 'SUPPLIER_SELECTION')
+                      <select name="items[{{ $item->id }}][uom]" form="form-finalize"
+                        class="block w-full min-w-[110px] rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600">
+                        <option value="">Pilih Satuan</option>
+                        @foreach($uoms as $uom)
+                          <option value="{{ $uom->name }}" {{ ($item->uom == $uom->name) ? 'selected' : '' }}>{{ $uom->name }}</option>
+                        @endforeach
+                        @if($item->uom && !$uoms->pluck('name')->contains($item->uom))
+                          <option value="{{ $item->uom }}" selected>{{ $item->uom }}</option>
+                        @endif
+                      </select>
+                    @else
+                      {{ $item->uom ?? '-' }}
+                    @endif
+                  </td>
                   <td class="p-4 text-sm text-gray-900">
                     @if($plan->status === 'SUPPLIER_SELECTION')
                       <div class="flex flex-col gap-2">
@@ -247,6 +262,7 @@
                       <span class="font-medium">{{ $item->supplier_name ?? '-' }}</span>
                     @endif
                   </td>
+                  <td class="p-4 text-sm text-gray-900">{{ $item->notes ?? '-' }}</td>
                 @endif
 
                 <td class="p-4 text-center text-sm">
@@ -273,7 +289,7 @@
               </tr>
             @empty
               <tr>
-                <td colspan="{{ $plan->status === 'DRAFT' ? 7 : 8 }}" class="p-4 text-center text-sm text-gray-500">Belum ada produk dalam rencana.</td>
+                <td colspan="{{ $plan->status === 'DRAFT' ? 7 : 9 }}" class="p-4 text-center text-sm text-gray-500">Belum ada produk dalam rencana.</td>
               </tr>
             @endforelse
           </tbody>
@@ -284,9 +300,9 @@
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
       <div class="text-sm text-gray-500">
         @if($plan->status === 'DRAFT')
-          Pastikan semua produk sudah masuk sebelum submit.
+          Pastikan semua produk dan stok tersedia sudah diisi sebelum submit.
         @elseif($plan->status === 'SUPPLIER_SELECTION')
-          Pilih supplier dari master atau ketik nama supplier baru untuk mendaftarkannya.
+          Pilih supplier, isi jumlah beli, dan satuan untuk setiap produk sebelum menyelesaikan rencana.
         @else
           Rencana ini sudah selesai.
         @endif
@@ -304,8 +320,7 @@
         @elseif($plan->status === 'SUPPLIER_SELECTION')
           <form action="{{ route('dashboard.product.purchase-plan.finalize', $plan->id) }}" method="POST" id="form-finalize">
             @csrf
-            <button type="button"
-              onclick="handleFinalizeClick()"
+            <button type="button" onclick="handleFinalizeClick()"
               class="rounded-lg bg-green-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-800">
               Simpan & Selesaikan
             </button>
@@ -320,9 +335,7 @@
       <h2 class="text-base font-semibold text-gray-900 mb-3">Cetak Per Supplier</h2>
       <p class="text-sm text-gray-500 mb-4">Cetak daftar belanja yang sudah difilter per supplier.</p>
       <div class="flex flex-wrap gap-2">
-        @php
-          $supplierGroups = $items->filter(fn($i) => $i->supplier_id)->groupBy('supplier_id');
-        @endphp
+        @php $supplierGroups = $items->filter(fn($i) => $i->supplier_id)->groupBy('supplier_id'); @endphp
         @forelse($supplierGroups as $supplierId => $group)
           <a href="{{ route('dashboard.product.purchase-plan.print', ['id' => $plan->id, 'supplier_id' => $supplierId]) }}" target="_blank"
             class="inline-flex items-center rounded-lg bg-slate-700 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
@@ -372,7 +385,7 @@
   </div>
 </div>
 
-{{-- Confirm Drawer (menggantikan confirm() browser) --}}
+{{-- Confirm Drawer --}}
 <div id="drawer-confirm-plan"
   class="fixed right-0 top-0 z-40 h-screen w-full max-w-xs translate-x-full overflow-y-auto bg-white p-4 transition-transform border-l border-gray-200 shadow-xl"
   tabindex="-1" aria-labelledby="drawer-confirm-plan-label" aria-hidden="true">
@@ -382,11 +395,9 @@
     <x-fas-info-circle aria-hidden="true" class="h-5 w-5" />
     <span class="sr-only">Tutup</span>
   </button>
-
   <x-fas-circle-exclamation id="confirm-drawer-icon" class="mb-4 mt-8 h-10 w-10 text-red-600" />
   <h3 id="confirm-drawer-title" class="mb-2 text-lg font-semibold text-gray-900">Konfirmasi</h3>
   <p id="confirm-drawer-message" class="mb-6 text-sm text-gray-500"></p>
-
   <div class="flex gap-2">
     <button type="button" id="confirm-drawer-yes"
       class="inline-flex items-center rounded-lg bg-red-600 px-3 py-2.5 text-center text-sm font-medium text-white hover:bg-red-800 focus:ring-4 focus:ring-red-300">
@@ -400,7 +411,7 @@
 </div>
 <div id="drawer-confirm-plan-backdrop" onclick="closeConfirmDrawer()" class="fixed inset-0 z-30 hidden bg-gray-900/50"></div>
 
-{{-- Alert Drawer (seperti pola drawer di master data) --}}
+{{-- Alert Drawer --}}
 @php
   $hasAlert = session('success') || session('failed') || $errors->any();
   $alertSuccess = session('success') ? true : false;
@@ -418,30 +429,21 @@
     <x-fas-info-circle aria-hidden="true" class="h-5 w-5" />
     <span class="sr-only">Tutup</span>
   </button>
-
   <div id="drawer-alert-icon-success" class="{{ $alertSuccess ? '' : 'hidden' }}">
     <x-fas-circle-check class="mb-4 mt-8 h-10 w-10 text-green-600" />
   </div>
   <div id="drawer-alert-icon-error" class="{{ $alertSuccess ? 'hidden' : '' }}">
     <x-fas-circle-exclamation class="mb-4 mt-8 h-10 w-10 text-red-600" />
   </div>
-
   <div id="drawer-alert-message" class="mb-6 text-sm text-gray-600">
-    @if (session('success'))
-      <p>{{ session('success') }}</p>
-    @endif
-    @if (session('failed'))
-      <p>{{ session('failed') }}</p>
-    @endif
+    @if (session('success')) <p>{{ session('success') }}</p> @endif
+    @if (session('failed')) <p>{{ session('failed') }}</p> @endif
     @if ($errors->any())
       <ul class="list-disc pl-5 mt-2 space-y-1">
-        @foreach ($errors->all() as $error)
-          <li>{{ $error }}</li>
-        @endforeach
+        @foreach ($errors->all() as $error) <li>{{ $error }}</li> @endforeach
       </ul>
     @endif
   </div>
-
   <button type="button" onclick="closeAlertDrawer()"
     class="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-center text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-primary-300">
     Tutup
@@ -472,11 +474,12 @@
 
       list.innerHTML = resultData.map(p => {
         const uom = (p.product_detail && p.product_detail[0] && p.product_detail[0].uom) ? p.product_detail[0].uom.name : '';
+        const stockTotal = Array.isArray(p.stock) ? p.stock.reduce((sum, s) => sum + (parseFloat(s.stock) || 0), 0) : null;
         return `
           <button type="button" class="w-full text-left p-3 hover:bg-sky-50"
-            onclick='selectProduct(${JSON.stringify(p.id)}, ${JSON.stringify(p.name)}, ${JSON.stringify(p.code || "")}, ${JSON.stringify(uom)})'>
+            onclick='selectProduct(${JSON.stringify(p.id)}, ${JSON.stringify(p.name)}, ${JSON.stringify(p.code || "")}, ${JSON.stringify(uom)}, ${JSON.stringify(stockTotal)})'>
             <div class="text-sm font-medium text-gray-900">${escapeHtml(p.name)}</div>
-            <div class="text-xs text-gray-500">${escapeHtml(p.code || '-')} ${uom ? '• ' + escapeHtml(uom) : ''}</div>
+            <div class="text-xs text-gray-500">${escapeHtml(p.code || '-')} ${uom ? '• ' + escapeHtml(uom) : ''}${stockTotal !== null ? ' • Stok: ' + escapeHtml(stockTotal) : ''}</div>
           </button>`;
       }).join('');
     } catch (e) {
@@ -484,11 +487,15 @@
     }
   }
 
-  function selectProduct(id, name, code, uom) {
+  function selectProduct(id, name, code, uom, stockTotal = null) {
     document.getElementById('product_id').value = id;
     document.getElementById('product_name').value = name;
     document.getElementById('product_code').value = code;
     setUomValue(uom);
+    if (stockTotal !== null && stockTotal !== undefined) {
+      const stockInput = document.getElementById('stock_available');
+      if (stockInput) stockInput.value = stockTotal;
+    }
     document.getElementById('search-result').classList.add('hidden');
     document.getElementById('search-result-list').innerHTML = '';
     document.getElementById('product_search').value = '';
@@ -497,6 +504,7 @@
   function setUomValue(uom) {
     if (!uom) return;
     const select = document.getElementById('uom');
+    if (!select) return;
     let exists = Array.from(select.options).some(opt => opt.value === uom);
     if (!exists) {
       const opt = document.createElement('option');
@@ -507,12 +515,10 @@
     select.value = uom;
   }
 
-  // Jika user mengetik nama manual, lepaskan kaitan produk master
   document.getElementById('product_name')?.addEventListener('input', function() {
     document.getElementById('product_id').value = '';
     document.getElementById('product_code').value = '';
   });
-
   document.getElementById('product_search')?.addEventListener('keydown', function(e) {
     if (e.key === 'Enter') { e.preventDefault(); searchProduct(); }
   });
@@ -539,10 +545,7 @@
       const res = await axios.get(`/dashboard/product/purchase-plan/history/${productId}`);
       const history = res.data.history || [];
       loading.classList.add('hidden');
-      if (history.length === 0) {
-        empty.classList.remove('hidden');
-        return;
-      }
+      if (history.length === 0) { empty.classList.remove('hidden'); return; }
       table.classList.remove('hidden');
       body.innerHTML = history.map(h => `
         <tr>
@@ -581,7 +584,6 @@
     drawer.setAttribute('aria-hidden', 'false');
     if (backdrop) backdrop.classList.remove('hidden');
   }
-
   function closeAlertDrawer() {
     const drawer = document.getElementById('drawer-alert-plan');
     const backdrop = document.getElementById('drawer-alert-plan-backdrop');
@@ -590,36 +592,29 @@
     drawer.setAttribute('aria-hidden', 'true');
     if (backdrop) backdrop.classList.add('hidden');
   }
-
   function showAlertDrawer(type, message) {
-    const drawer = document.getElementById('drawer-alert-plan');
     const label = document.getElementById('drawer-alert-plan-label');
     const msg = document.getElementById('drawer-alert-message');
     const iconSuccess = document.getElementById('drawer-alert-icon-success');
     const iconError = document.getElementById('drawer-alert-icon-error');
-
     const isSuccess = type === 'success';
     label.textContent = isSuccess ? 'Berhasil' : 'Gagal';
     label.className = 'inline-flex items-center text-sm font-semibold uppercase ' + (isSuccess ? 'text-green-600' : 'text-red-600');
     iconSuccess.classList.toggle('hidden', !isSuccess);
     iconError.classList.toggle('hidden', isSuccess);
     msg.innerHTML = `<p>${escapeHtml(message)}</p>`;
-
     openAlertDrawer();
   }
 
   let pendingConfirmFormId = null;
-
   function openConfirmDrawer(formId, title, message, type = 'danger') {
     pendingConfirmFormId = formId;
     document.getElementById('confirm-drawer-title').textContent = title;
     document.getElementById('confirm-drawer-message').textContent = message;
-
     const yesBtn = document.getElementById('confirm-drawer-yes');
     const icon = document.getElementById('confirm-drawer-icon');
     yesBtn.className = 'inline-flex items-center rounded-lg px-3 py-2.5 text-center text-sm font-medium text-white focus:ring-4 ';
     icon.className = 'mb-4 mt-8 h-10 w-10 ';
-
     if (type === 'primary') {
       yesBtn.classList.add('bg-blue-700', 'hover:bg-blue-800', 'focus:ring-blue-300');
       icon.classList.add('text-blue-600');
@@ -633,14 +628,12 @@
       icon.classList.add('text-red-600');
       yesBtn.textContent = 'Ya, Lanjutkan';
     }
-
     const drawer = document.getElementById('drawer-confirm-plan');
     const backdrop = document.getElementById('drawer-confirm-plan-backdrop');
     drawer.classList.remove('translate-x-full');
     drawer.setAttribute('aria-hidden', 'false');
     backdrop.classList.remove('hidden');
   }
-
   function closeConfirmDrawer() {
     pendingConfirmFormId = null;
     const drawer = document.getElementById('drawer-confirm-plan');
@@ -653,27 +646,27 @@
   function validateFinalizeSuppliers() {
     const selects = Array.from(document.querySelectorAll('#form-finalize select[name^="items["][name$="[supplier_id]"]'));
     const missing = [];
-
     selects.forEach((select) => {
-      const nameAttr = select.getAttribute('name'); // items[ID][supplier_id]
+      const nameAttr = select.getAttribute('name');
       const match = nameAttr.match(/^items\[(.+)\]\[supplier_id\]$/);
       const itemId = match ? match[1] : null;
       const manualInput = itemId ? document.querySelector(`#form-finalize input[name="items[${itemId}][supplier_name]"]`) : null;
-
+      const qtyInput = itemId ? document.querySelector(`#form-finalize input[name="items[${itemId}][purchase_quantity]"]`) : null;
       const supplierId = (select.value || '').trim();
       const supplierName = manualInput ? (manualInput.value || '').trim() : '';
-
+      const qty = qtyInput ? parseFloat(qtyInput.value) : NaN;
       if (!supplierId && !supplierName) {
         const row = select.closest('tr');
         const productName = row?.querySelector('td:nth-child(2) .font-medium')?.textContent?.trim() || `Item #${itemId}`;
-        missing.push(productName);
+        missing.push(`${productName} (supplier)`);
+      }
+      if (!qty || qty <= 0) {
+        const row = select.closest('tr');
+        const productName = row?.querySelector('td:nth-child(2) .font-medium')?.textContent?.trim() || `Item #${itemId}`;
+        missing.push(`${productName} (jumlah beli)`);
       }
     });
-
-    return {
-      ok: missing.length === 0,
-      missing
-    };
+    return { ok: missing.length === 0, missing };
   }
 
   function handleFinalizeClick() {
@@ -681,28 +674,25 @@
     if (!result.ok) {
       const preview = result.missing.slice(0, 3).join(', ');
       const more = result.missing.length > 3 ? `, dan ${result.missing.length - 3} lainnya` : '';
-      showAlertDrawer('error', `Semua produk harus sudah dipilih/diisi supplier sebelum diselesaikan. Belum lengkap: ${preview}${more}.`);
+      showAlertDrawer('error', `Lengkapi data sebelum menyelesaikan rencana. Belum lengkap: ${preview}${more}.`);
       return;
     }
-
-    openConfirmDrawer('form-finalize', 'Selesaikan Rencana', 'Simpan pilihan supplier dan selesaikan rencana ini?', 'success');
+    openConfirmDrawer('form-finalize', 'Selesaikan Rencana', 'Simpan pilihan supplier, jumlah beli, dan selesaikan rencana ini?', 'success');
   }
 
   document.getElementById('confirm-drawer-yes').addEventListener('click', function() {
     if (pendingConfirmFormId) {
       const formId = pendingConfirmFormId;
-      // Re-validate at submit time in case user changed values while drawer open
       if (formId === 'form-finalize') {
         const result = validateFinalizeSuppliers();
         if (!result.ok) {
           closeConfirmDrawer();
           const preview = result.missing.slice(0, 3).join(', ');
           const more = result.missing.length > 3 ? `, dan ${result.missing.length - 3} lainnya` : '';
-          showAlertDrawer('error', `Semua produk harus sudah dipilih/diisi supplier sebelum diselesaikan. Belum lengkap: ${preview}${more}.`);
+          showAlertDrawer('error', `Lengkapi data sebelum menyelesaikan rencana. Belum lengkap: ${preview}${more}.`);
           return;
         }
       }
-
       const form = document.getElementById(formId);
       if (form) form.submit();
     }
@@ -727,7 +717,6 @@
 
   document.addEventListener('DOMContentLoaded', function() {
     initSupplierSelect2();
-
     const alertDrawer = document.getElementById('drawer-alert-plan');
     if (alertDrawer?.dataset?.hasAlert === '1') {
       openAlertDrawer();
