@@ -297,6 +297,8 @@
         $ppnAmount = (int) $order->total_tax;
         $grandTotal = (int) $order->total_payment;
         $dueDateFormatted = $order->due_date ? \Carbon\Carbon::parse($order->due_date)->format('d-m-Y') : '-';
+        $deliveryDateFormatted = $order->delivery_date ? \Carbon\Carbon::parse($order->delivery_date)->format('d-m-Y') : '-';
+        $paymentTypeLabel = ($order->payment_type ?? 'cash') === 'credit' ? 'Kredit' : 'Tunai';
         $orderDateFormatted = $order->date_time ? \Carbon\Carbon::parse($order->date_time)->format('d-m-Y') : '-';
         $orderDateTimeFormatted = $order->date_time ? \Carbon\Carbon::parse($order->date_time)->format('d/m/Y G:i') : '-';
 
@@ -349,9 +351,16 @@
     <div class="invoice-meta">
         <div class="meta-left"><strong>No. Faktur</strong> : {{ $order->id_order }}</div>
         <div class="meta-center"><strong>Tanggal</strong> : {{ $orderDateFormatted }}</div>
-        <div class="meta-right"><strong>Jatuh Tempo</strong> : {{ $dueDateFormatted }}</div>
+        <div class="meta-right">
+            @if ($order->due_date)
+                <strong>Jatuh Tempo</strong> : {{ $dueDateFormatted }}
+            @else
+                <strong>Pembayaran</strong> : {{ $paymentTypeLabel }}
+            @endif
+        </div>
     </div>
     <div class="invoice-submeta">{{ $orderDateTimeFormatted }} / {{ $order->User->name ?? '-' }}</div>
+    <div class="invoice-submeta"><strong>Jenis Pembayaran</strong> : {{ $paymentTypeLabel }} &nbsp;|&nbsp; <strong>Tanggal Pengiriman</strong> : {{ $deliveryDateFormatted }}</div>
 
     <table class="items">
         <thead>
@@ -410,6 +419,16 @@
                     <td class="label">TOTAL</td>
                     <td class="value">Rp {{ number_format($grandTotal, 0, ',', '.') }}</td>
                 </tr>
+                @if (($order->payment_type ?? 'cash') === 'credit')
+                    <tr>
+                        <td class="label">Dibayar (Uang Muka)</td>
+                        <td class="value">{{ number_format((int) $order->payment, 0, ',', '.') }}</td>
+                    </tr>
+                    <tr class="grand">
+                        <td class="label">Sisa Tagihan</td>
+                        <td class="value">Rp {{ number_format(max(0, $grandTotal - (int) $order->payment), 0, ',', '.') }}</td>
+                    </tr>
+                @endif
             </table>
         </div>
     </div>

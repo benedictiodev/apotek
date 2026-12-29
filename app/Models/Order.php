@@ -11,6 +11,9 @@ class Order extends Model
     use HasFactory;
     use SoftDeletes;
 
+    public const PAYMENT_TYPE_CASH = 'cash';
+    public const PAYMENT_TYPE_CREDIT = 'credit';
+
     protected $table = 'orders';
     protected $guarded = ['id'];
 
@@ -27,5 +30,10 @@ class Order extends Model
     public function Customer()
     {
         return $this->belongsTo(MasterCustomer::class, 'customer_id')->withTrashed();
+    }
+
+    public function paymentTerm()
+    {
+        return $this->belongsTo(MasterPaymentTerm::class, 'payment_term_id')->withTrashed();
     }
 }

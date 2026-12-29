@@ -76,13 +76,26 @@
                                                 <td class="p-4 text-sm font-normal text-gray-900">
                                                     {{ format_rupiah($orders->total_payment) }}</td>
                                             </tr>
+                                            @if ($isSupplier || $orders->delivery_date)
+                                                <tr>
+                                                    <th class="p-4 text-left text-base font-bold uppercase text-gray-500">
+                                                        Jenis Pembayaran</th>
+                                                    <td class="p-4 text-sm font-normal text-gray-900">
+                                                        {{ $orders->payment_type === 'credit' ? 'Kredit' : 'Tunai' }}</td>
+
+                                                    <th class="p-4 text-left text-base font-bold uppercase text-gray-500">
+                                                        Tanggal Pengiriman</th>
+                                                    <td class="p-4 text-sm font-normal text-gray-900">
+                                                        {{ $orders->delivery_date ? \Carbon\Carbon::parse($orders->delivery_date)->format('d-m-Y') : '-' }}</td>
+                                                </tr>
+                                            @endif
                                             @if ($orders->due_date)
                                                 <tr>
                                                     <th class="p-4 text-left text-base font-bold uppercase text-gray-500">
                                                         Jatuh Tempo
                                                     </th>
                                                     <td class="p-4 text-sm font-normal text-gray-900">
-                                                        {{ $orders->due_date }}</td>
+                                                        {{ \Carbon\Carbon::parse($orders->due_date)->format('d-m-Y') }}</td>
                                                     <th class="p-4 text-left text-base font-bold uppercase text-gray-500"></th>
                                                     <td class="p-4 text-sm font-normal text-gray-900"></td>
                                                 </tr>
@@ -226,16 +239,16 @@
                                             <tr>
                                                 <td colspan="6"
                                                     class="text-end p-2 text-base font-bold uppercase text-white">
-                                                    {{ $orders->payment_method }}</td>
+                                                    {{ $orders->payment_type === 'credit' ? 'Uang Muka / Dibayar' : $orders->payment_method }}</td>
                                                 <td class="text-end p-2 text-base font-bold uppercase text-white">
                                                     {{ format_rupiah($orders->payment) }}</td>
                                             </tr>
                                             <tr>
                                                 <td colspan="6"
                                                     class="text-end p-2 text-base font-bold uppercase text-white">
-                                                    Kembalian</td>
+                                                    {{ $orders->payment_type === 'credit' ? 'Sisa Tagihan' : 'Kembalian' }}</td>
                                                 <td class="text-end p-2 text-base font-bold uppercase text-white">
-                                                    {{ format_rupiah($orders->change) }}</td>
+                                                    {{ format_rupiah($orders->payment_type === 'credit' ? max(0, $orders->total_payment - $orders->payment) : $orders->change) }}</td>
                                             </tr>
                                         </tfoot>
                                     </table>

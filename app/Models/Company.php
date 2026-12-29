@@ -26,6 +26,8 @@ class Company extends Model
             $company->setting()->create([
                 'is_auto_print' => true,
             ]);
+
+            MasterPaymentTerm::seedDefaultsForCompany($company->id);
         });
     }
 

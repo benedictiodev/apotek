@@ -146,13 +146,18 @@
                           </p>
                         </td>
                         <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
-                          <p class="text-sm font-normal text-gray-900">{{ $item->due_date ?? '-' }}
+                          <p class="text-sm font-normal text-gray-900">{{ $item->due_date ? \Carbon\Carbon::parse($item->due_date)->format('d-m-Y') : '-' }}
                           </p>
                         </td>
                       @endif
                       <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                         <p class="text-sm font-normal text-gray-900">{{ $item->payment_method }}
                         </p>
+                        @if ($isSupplier)
+                          <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {{ ($item->payment_type ?? 'cash') === 'credit' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800' }}">
+                            {{ ($item->payment_type ?? 'cash') === 'credit' ? 'Kredit' : 'Tunai' }}
+                          </span>
+                        @endif
                       </td>
                       <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                         <p class="text-sm font-normal text-gray-900">{{ format_rupiah($item->total_payment) }}

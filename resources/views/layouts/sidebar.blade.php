@@ -203,6 +203,12 @@
                                 </a>
                             </li>
                             {{-- @endcan --}}
+                            <li>
+                                <a href="{{ route('dashboard.master-data.payment-term') }}"
+                                    class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.master-data.payment-term') ? 'active_sidebar' : '' }}">
+                                    Tempo Pembayaran
+                                </a>
+                            </li>
                             {{-- @can('master data-produk-lihat') --}}
                             <li>
                                 <a href="{{ route('dashboard.master-data.supplier') }}"

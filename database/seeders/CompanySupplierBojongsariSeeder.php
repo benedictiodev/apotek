@@ -160,5 +160,7 @@ class CompanySupplierBojongsariSeeder extends Seeder
         foreach ($payment_methods_apotek as $key => $value) {
             MasterPaymentMethod::query()->updateOrCreate($value[0], $value[1]);
         }
+
+        $this->call(MasterPaymentTermSeeder::class);
     }
 }
