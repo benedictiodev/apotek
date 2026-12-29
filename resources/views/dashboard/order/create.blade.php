@@ -462,10 +462,8 @@
             const quantity = document.getElementById(`quantity-${sequenceNumber}`).value;
             const price = update_to_number(document.getElementById(`price-${sequenceNumber}`).value);
             const discount = getDiscount(sequenceNumber);
-            console.log(discount, price, quantity);
             const totalPrice = price * quantity;
             const totalDiscount = Math.round(totalPrice * discount / 100);
-            console.log(totalPrice, totalDiscount);
 
             document.getElementById(`total_base_price-${sequenceNumber}`).value = update_to_format_rupiah(totalPrice);
             document.getElementById(`total_discount_price-${sequenceNumber}`).value = update_to_format_rupiah(totalDiscount);
