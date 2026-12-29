@@ -39,7 +39,7 @@
             <tr>
                 <td class="text-left">Kasir</td>
                 <td class="px-2">:</td>
-                <td>{{ $order->User->name }}</td>
+                <td>{{ $order->User->name ?? '-' }}</td>
             </tr>
             <tr>
                 <td class="text-left">Pemb.</td>
@@ -73,7 +73,7 @@
     </table> --}}
 
     @foreach ($order->orders as $item)
-        <p>{{ $item->product->name }}</p>
+        <p>{{ $item->Product->name ?? '-' }}</p>
         <table class="table table-auto border-collapse w-full">
             <tbody>
                 <tr>

@@ -58,7 +58,7 @@
                                                 <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Kasir
                                                 </th>
                                                 <td class="p-4 text-sm font-normal text-gray-900">
-                                                    {{ $orders->User->name }}</td>
+                                                    {{ $orders->User->name ?? '-' }}</td>
 
                                                 <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Waktu
                                                 </th>
@@ -69,7 +69,7 @@
                                                 <th class="p-4 text-left text-base font-bold uppercase text-gray-500">
                                                     Pelanggan</th>
                                                 <td class="p-4 text-sm font-normal text-gray-900">
-                                                    {{ $orders->Customer ? $orders->Customer->name : '-' }}</td>
+                                                    {{ $orders->Customer?->name ?? '-' }}</td>
 
                                                 <th class="p-4 text-left text-base font-bold uppercase text-gray-500">Total
                                                     Pembayaran</th>
@@ -147,13 +147,13 @@
                                             @foreach ($orders->Orders as $item)
                                                 <tr>
                                                     <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
-                                                        {{ $item->Product->code }}
+                                                        {{ $item->Product->code ?? '-' }}
                                                     </td>
                                                     <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
-                                                        {{ $item->Product->name }}
+                                                        {{ $item->Product->name ?? '-' }}
                                                     </td>
                                                     <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
-                                                        {{ $item->Stock->batch }}
+                                                        {{ $item->Stock->batch ?? '-' }}
                                                     </td>
                                                     <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                                                         {{ $item->quantity }}

@@ -26,6 +26,6 @@ class Order extends Model
 
     public function Customer()
     {
-        return $this->belongsTo(MasterCustomer::class, 'customer_id');
+        return $this->belongsTo(MasterCustomer::class, 'customer_id')->withTrashed();
     }
 }

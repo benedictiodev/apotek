@@ -30,12 +30,13 @@ class ThermalPrinterService
             $printer->feed();
             $printer->text("DATE: {$order->date_time}");
             $printer->feed();
-            $printer->text("CASHIER: {$order->user->name}");
+            $cashierName = $order->User->name ?? '-';
+            $printer->text("CASHIER: {$cashierName}");
             $printer->feed();
             $printer->text($this->separator());
 
             foreach ($order->orders as $key => $value) {
-                $printer->text($value->product->name);
+                $printer->text($value->Product->name ?? '-');
                 $printer->feed();
 
                 $p = number_format($value->price, 0, ',', '.');
