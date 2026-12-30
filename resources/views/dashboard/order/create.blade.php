@@ -332,7 +332,7 @@
         <h3 id="header-drawer" class="mb-3 text-lg text-gray-500">
             Apakah anda yakin untuk melakukan konfirmasi order ini?
         </h3>
-        <button id="button-drawer-confirm" type="submit" data-type="button-confirm_order"
+        <button id="button-drawer-confirm" type="submit" hidden data-type="button-confirm_order"
             class="mr-2 inline-flex items-center rounded-lg bg-red-600 px-3 py-2.5 text-center text-sm font-medium text-white hover:bg-red-800 focus:ring-4 focus:ring-red-300"
             data-drawer-hide="drawer-confirm_order" form="form-order">
             Ya, Saya Yakin
@@ -840,16 +840,16 @@
                 $('#header-drawer').addClass('text-gray-500');
                 $('#icon_fas-circle-exclamation').removeClass('text-red-500');
                 $('#icon_fas-circle-exclamation').addClass('text-gray-500');
-                $('#button-drawer-confirm').removeClass('hidden');
-                $('button-drawer-close').html('Tidak, Batalkan');
+                $('#button-drawer-confirm').attr('hidden', false);
+                $('#button-drawer-close').html('Tidak, Batalkan');
             } else {
                 $('#header-drawer').html(message);
                 $('#header-drawer').addClass('text-red-500');
                 $('#header-drawer').removeClass('text-gray-500');
                 $('#icon_fas-circle-exclamation').addClass('text-red-500');
                 $('#icon_fas-circle-exclamation').removeClass('text-gray-500');
-                $('#button-drawer-confirm').addClass('hidden');
-                $('button-drawer-close').html('Tutup');
+                $('#button-drawer-confirm').attr('hidden', true);
+                $('#button-drawer-close').html('Tutup');
             }
 
             $('#button-close_order').trigger('click');
