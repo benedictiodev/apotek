@@ -36,54 +36,48 @@
 
   <h1>Rencana Pembelian Produk</h1>
   <div class="muted">{{ Auth::user()->company->name ?? '' }}</div>
-
-  <table class="meta">
-    <tr>
-      <td class="label">Judul</td>
-      <td>: {{ $plan->title }}</td>
-      <td class="label">Tanggal Rencana</td>
-      <td>: {{ optional($plan->plan_date)->format('Y-m-d') }}</td>
-    </tr>
-    <tr>
-      <td class="label">Status</td>
-      <td>: {{ $plan->status === 'DONE' ? 'Selesai' : $plan->status }}</td>
-      <td class="label">Dicetak pada</td>
-      <td>: {{ now()->format('Y-m-d H:i') }}</td>
-    </tr>
-    @if($filterSupplier)
-    <tr>
-      <td class="label">Filter Supplier</td>
-      <td colspan="3">: {{ $filterSupplier->name }}</td>
-    </tr>
-    @endif
-  </table>
+  <div class="muted" style="margin-top: 4px;">Dicetak pada: {{ now()->format('Y-m-d H:i') }}</div>
 
   @foreach($grouped as $supplierName => $groupItems)
+    @php
+      $supplier = $groupItems->first()->supplier;
+    @endphp
     <div class="supplier-block">
-      <h2>Supplier: {{ $supplierName }}</h2>
+      <table class="meta" style="margin-bottom: 8px;">
+        <tr>
+          <td class="label">Supplier</td>
+          <td>: {{ $supplier->name ?? $supplierName }}</td>
+        </tr>
+        <tr>
+          <td class="label">Alamat Supplier</td>
+          <td>: {{ $supplier->address ?? '-' }}</td>
+        </tr>
+        <tr>
+          <td class="label">No. Telepon</td>
+          <td>: {{ $supplier->phone_number ?? '-' }}</td>
+        </tr>
+      </table>
+
       <table class="items">
         <thead>
           <tr>
             <th class="text-center" style="width: 40px;">No</th>
             <th>Nama Produk</th>
             <th style="width: 120px;">Kode</th>
-            <th style="width: 90px;">Stok Tersedia</th>
-            <th style="width: 90px;">Jumlah Beli</th>
-            <th style="width: 80px;">Satuan</th>
+            <th style="width: 100px;">Jumlah Beli</th>
+            <th style="width: 90px;">Satuan</th>
             <th>Catatan</th>
           </tr>
         </thead>
         <tbody>
           @foreach($groupItems as $i => $item)
             @php
-              $stockAvailable = $item->stock_available ?? null;
               $purchaseQty = $item->purchase_quantity ?? $item->quantity;
             @endphp
             <tr>
               <td class="text-center">{{ $i + 1 }}</td>
               <td>{{ $item->product_name }}</td>
               <td>{{ $item->product_code ?? '-' }}</td>
-              <td>{{ $stockAvailable !== null ? rtrim(rtrim(number_format((float)$stockAvailable, 2, '.', ''), '0'), '.') : '-' }}</td>
               <td>{{ $purchaseQty !== null ? rtrim(rtrim(number_format((float)$purchaseQty, 2, '.', ''), '0'), '.') : '-' }}</td>
               <td>{{ $item->uom ?? '-' }}</td>
               <td>{{ $item->notes ?? '-' }}</td>

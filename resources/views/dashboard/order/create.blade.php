@@ -390,7 +390,7 @@
         <h3 id="header-drawer" class="mb-3 text-lg text-gray-500">
             Apakah anda yakin untuk melakukan konfirmasi order ini?
         </h3>
-        <button id="button-drawer-confirm" type="submit" data-type="button-confirm_order"
+        <button id="button-drawer-confirm" type="submit" hidden data-type="button-confirm_order"
             class="mr-2 inline-flex items-center rounded-lg bg-red-600 px-3 py-2.5 text-center text-sm font-medium text-white hover:bg-red-800 focus:ring-4 focus:ring-red-300"
             data-drawer-hide="drawer-confirm_order" form="form-order">
             Ya, Saya Yakin
@@ -428,6 +428,7 @@
 
 @push('script')
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script type="text/javascript">
         const onChange = () => {
             const image = document.querySelector('#create-image');
@@ -445,6 +446,8 @@
 
         let sequence = 0;
         let dataProduct = [];
+        let dataProductStock = [];
+        let dataProductMeta = [];
         let modalProducts = [];
         let selectedProductIndex = 0;
 
@@ -527,18 +530,78 @@
             return Math.min(Math.max(discount, 0), 100);
         }
 
-        const updateDataItem = (sequenceNumber) => {
+        const getSelectedStock = (sequenceNumber) => {
+            const batchId = document.getElementById(`batch_id-${sequenceNumber}`)?.value;
+            const stocks = dataProductStock[sequenceNumber] || [];
+            return stocks.find(item => String(item.id) === String(batchId)) || null;
+        };
+
+        const getSelectedDetail = (sequenceNumber) => {
+            const detailId = document.getElementById(`product_detail_id-${sequenceNumber}`)?.value;
+            const details = dataProduct[sequenceNumber] || [];
+            return details.find(item => String(item.id) === String(detailId)) || null;
+        };
+
+        const validateQtyStock = (sequenceNumber) => {
+            const quantityInput = document.getElementById(`quantity-${sequenceNumber}`);
+            if (!quantityInput) return true;
+
+            const quantity = Number(quantityInput.value || 0);
+            if (quantity <= 0) return true;
+
+            const selectedBatch = getSelectedStock(sequenceNumber);
+            const selectedDetail = getSelectedDetail(sequenceNumber);
+            if (!selectedBatch || !selectedDetail) return true;
+
+            const contains = Number(selectedDetail.contains || 1);
+            const availableBase = Number(selectedBatch.stock || 0);
+            const requestedBase = quantity * contains;
+
+            if (requestedBase > availableBase) {
+                const maxQty = contains > 0 ? Math.floor(availableBase / contains) : 0;
+                const meta = dataProductMeta[sequenceNumber] || {};
+                const productName = meta.name ? `${meta.name}` : 'Produk';
+                const batchName = selectedBatch.batch || '-';
+                const uomName = selectedDetail.uom?.name || 'satuan';
+
+                quantityInput.value = maxQty > 0 ? maxQty : 0;
+                updateDataItem(sequenceNumber, false);
+
+                const message = `Stok ${productName} (batch ${batchName}) tidak mencukupi. Stok tersedia ${availableBase} (setara ${maxQty} ${uomName}), tetapi qty yang dimasukkan ${quantity} ${uomName}.`;
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Stok tidak mencukupi',
+                        text: message,
+                        confirmButtonText: 'OK'
+                    });
+                } else {
+                    alert(message);
+                }
+
+                return false;
+            }
+
+            return true;
+        };
+
+        const updateDataItem = (sequenceNumber, shouldValidateStock = true) => {
             const quantity = document.getElementById(`quantity-${sequenceNumber}`).value;
             const price = update_to_number(document.getElementById(`price-${sequenceNumber}`).value);
             const discount = getDiscount(sequenceNumber);
-
             const totalPrice = price * quantity;
-            const totalDiscount = totalPrice * discount / 100;
+            const totalDiscount = Math.round(totalPrice * discount / 100);
 
             document.getElementById(`total_base_price-${sequenceNumber}`).value = update_to_format_rupiah(totalPrice);
             document.getElementById(`total_discount_price-${sequenceNumber}`).value = update_to_format_rupiah(totalDiscount);
             document.getElementById(`total_price-${sequenceNumber}`).value = update_to_format_rupiah(totalPrice - totalDiscount);
             updateConfirmTotalPayment();
+
+            if (shouldValidateStock) {
+                // Validasi stok saat qty/UOM/batch berubah tanpa memicu swal berulang dari koreksi otomatis.
+                validateQtyStock(sequenceNumber);
+            }
         }
 
         const updateUom = (event, sequenceNumber) => {
@@ -559,6 +622,7 @@
         const updateBatch = (event, sequenceNumber) => {
             const value = event.value;
             document.getElementById(`batch_id-${sequenceNumber}`).value = value;
+            validateQtyStock(sequenceNumber);
         }
 
         const deleteOrderButton = (sequenceNumber) => {
@@ -567,6 +631,8 @@
 
         const addProductToOrder = (data) => {
             dataProduct[sequence] = data.product_detail;
+            dataProductStock[sequence] = data.stock || [];
+            dataProductMeta[sequence] = { name: data.name, code: data.code };
 
             const uomOptions = data.product_detail
                 .map((item, index) => {
@@ -581,14 +647,14 @@
                 })
                 .join('');
 
-            const batchOptions = data.stock
+            const batchOptions = (data.stock || [])
                 .map((item, index) => {
                     return `
                 <option
                     value="${item.id}"
                     ${index === 0 ? 'selected' : ''}
                 >
-                    ${item.batch}
+                    ${item.batch} (Stok: ${item.stock})
                 </option>
             `;
                 })
@@ -619,7 +685,7 @@
                 <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                   <input type="number" min="0" value="1" name="quantity[${sequence}]" id="quantity-${sequence}" oninput="updateDataItem(${sequence})"
                     class="block w-full rounded-lg border border-gray-300 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
-                    placeholder="jumlah">
+                    placeholder="jumlah" data-seq="${sequence}">
                 </td>
                 <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                   <input type="text" name="product_detail_id[${sequence}]" id="product_detail_id-${sequence}" onkeyup="updateDataItem(${sequence})"
@@ -920,16 +986,16 @@
                 $('#header-drawer').addClass('text-gray-500');
                 $('#icon_fas-circle-exclamation').removeClass('text-red-500');
                 $('#icon_fas-circle-exclamation').addClass('text-gray-500');
-                $('#button-drawer-confirm').removeClass('hidden');
-                $('button-drawer-close').html('Tidak, Batalkan');
+                $('#button-drawer-confirm').attr('hidden', false);
+                $('#button-drawer-close').html('Tidak, Batalkan');
             } else {
                 $('#header-drawer').html(message);
                 $('#header-drawer').addClass('text-red-500');
                 $('#header-drawer').removeClass('text-gray-500');
                 $('#icon_fas-circle-exclamation').addClass('text-red-500');
                 $('#icon_fas-circle-exclamation').removeClass('text-gray-500');
-                $('#button-drawer-confirm').addClass('hidden');
-                $('button-drawer-close').html('Tutup');
+                $('#button-drawer-confirm').attr('hidden', true);
+                $('#button-drawer-close').html('Tutup');
             }
 
             $('#button-close_order').trigger('click');

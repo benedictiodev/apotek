@@ -15,9 +15,9 @@
         body {
             margin: 0;
             padding: 4mm 5mm;
-            font-family: "Courier New", Courier, monospace;
-            font-size: 14px;
-            line-height: 1.4;
+            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+            font-size: 15px;
+            line-height: 1.45;
             color: #000;
             width: 100%;
         }
@@ -67,7 +67,7 @@
         }
 
         .company-name {
-            font-size: 20px;
+            font-size: 22px;
             font-weight: bold;
             text-transform: uppercase;
             margin: 0 0 2px 0;
@@ -75,13 +75,13 @@
 
         .company-info {
             margin: 0;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         .meta-table td {
             padding: 1px 2px;
             vertical-align: top;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         .meta-label {
@@ -98,7 +98,7 @@
             width: 100%;
             margin-top: 8px;
             margin-bottom: 2px;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         .invoice-meta > div {
@@ -123,7 +123,7 @@
 
         .invoice-submeta {
             margin-bottom: 4px;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         .items {
@@ -133,9 +133,9 @@
 
         .items th,
         .items td {
-            padding: 2px 2px;
+            padding: 3px 2px;
             vertical-align: top;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: bold;
         }
 
@@ -157,11 +157,13 @@
         .items .col-qty {
             width: 12%;
             text-align: right;
+            padding-right: 16px;
         }
 
         .items .col-batch {
             width: 13%;
             text-align: left;
+            padding-left: 12px;
         }
 
         .items .col-price {
@@ -194,7 +196,7 @@
         .summary-note {
             width: 55%;
             padding-right: 10px;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         .summary-totals {
@@ -203,7 +205,7 @@
 
         .totals-table td {
             padding: 2px 3px;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         .totals-table .label {
@@ -225,7 +227,7 @@
             display: table;
             width: 100%;
             margin-top: 18px;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         .footer-left,
@@ -254,7 +256,7 @@
 
         .terbilang {
             margin-top: 4px;
-            font-size: 12px;
+            font-size: 13px;
             font-style: italic;
         }
 
