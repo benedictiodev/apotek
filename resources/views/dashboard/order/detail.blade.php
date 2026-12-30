@@ -24,10 +24,18 @@
             </nav>
             <h1 class="text-xl font-semibold text-gray-900 sm:text-2xl mb-4">Detail Data Order</h1>
             <div class="flex justify-between items-center">
-                <a href="{{ route('dashboard.order.list') }}"
-                    class="w-fit shadow-lg justify-center rounded-lg bg-slate-400 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300">
-                    Kembali
-                </a>
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('dashboard.order.list') }}"
+                        class="w-fit shadow-lg justify-center rounded-lg bg-slate-400 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300">
+                        Kembali
+                    </a>
+                    @if ($isSupplier && $orders->payment_type === 'credit' && $orders->payment < $orders->total_payment)
+                        <a href="{{ route('dashboard.order.settle', ['id' => $orders->id]) }}"
+                            class="w-fit shadow-lg justify-center rounded-lg bg-green-700 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-green-800 focus:outline-none focus:ring-4 focus:ring-green-300">
+                            Lunasi
+                        </a>
+                    @endif
+                </div>
                 <button type="button"
                     class="text-white bg-success box-border border border-transparent hover:bg-success-strong focus:ring-4 focus:ring-success-medium shadow-xs font-medium leading-5 rounded-full text-sm px-5 py-1.5 focus:outline-none"
                     onclick="print()">

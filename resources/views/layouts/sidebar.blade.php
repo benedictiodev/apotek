@@ -125,10 +125,18 @@
                             {{-- @can('order-order aktif-lihat')  --}}
                             <li>
                                 <a href="{{ route('dashboard.order.list') }}"
-                                    class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.order.list') ? 'active_sidebar' : '' }}">
-                                    Daftar Order
+                                    class="flex sidebar_base pl-11 group {{ Request::route()->getName() == 'dashboard.order.list' ? 'active_sidebar' : '' }}">
+                                    {{ $isSupplierCompany ? 'Daftar Order' : 'Daftar Order' }}
                                 </a>
                             </li>
+                            @if ($isSupplierCompany)
+                                <li>
+                                    <a href="{{ route('dashboard.order.credit') }}"
+                                        class="flex sidebar_base pl-11 group {{ Request::route()->getName() == 'dashboard.order.credit' ? 'active_sidebar' : '' }}">
+                                        Daftar Order Kredit
+                                    </a>
+                                </li>
+                            @endif
                             {{-- @endcan --}}
                             {{-- @can('order-riwayat order-lihat') --}}
                             <li>

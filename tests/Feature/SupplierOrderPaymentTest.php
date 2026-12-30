@@ -445,4 +445,138 @@ class SupplierOrderPaymentTest extends TestCase
             ->assertDontSee('name="payment_type"', false)
             ->assertDontSee('name="delivery_date"', false);
     }
+
+    public function test_supplier_order_lists_separate_completed_and_outstanding_credit_orders(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 6, 10, 9, 0, 0));
+
+        $company = $this->createCompany('Supplier Lists');
+        $user = $this->createUser($company);
+        $fixture = $this->createOrderFixtures($company);
+        $term = MasterPaymentTerm::where('company_id', $company->id)->where('name', '2 Minggu')->firstOrFail();
+
+        $this->actingAs($user)->post(route('dashboard.order.store'), $this->baseOrderPayload($fixture, [
+            'payment_type' => 'cash',
+            'payment' => '20.000',
+        ]))->assertSessionHas('success');
+        $cashOrder = Order::where('payment_type', Order::PAYMENT_TYPE_CASH)->firstOrFail();
+
+        $this->actingAs($user)->post(route('dashboard.order.store'), $this->baseOrderPayload($fixture, [
+            'payment_type' => 'credit',
+            'payment' => '',
+            'payment_method' => '',
+            'payment_term_id' => $term->id,
+        ]))->assertSessionHas('success');
+        $creditOrder = Order::where('payment_type', Order::PAYMENT_TYPE_CREDIT)->where('payment', 0)->firstOrFail();
+
+        $this->actingAs($user)->post(route('dashboard.order.store'), $this->baseOrderPayload($fixture, [
+            'payment_type' => 'credit_dp',
+            'payment' => '5.000',
+            'payment_term_id' => $term->id,
+        ]))->assertSessionHas('success');
+        $partialDpOrder = Order::where('payment_type', Order::PAYMENT_TYPE_CREDIT)->where('payment', 5000)->firstOrFail();
+
+        $this->actingAs($user)->post(route('dashboard.order.store'), $this->baseOrderPayload($fixture, [
+            'payment_type' => 'credit_dp',
+            'payment' => '20.000',
+            'payment_term_id' => $term->id,
+        ]))->assertSessionHas('success');
+        $settledDpOrder = Order::where('payment_type', Order::PAYMENT_TYPE_CREDIT)->where('payment', 20000)->firstOrFail();
+
+        // Menu sidebar supplier menampilkan dua daftar terpisah.
+        $this->actingAs($user)->get(route('dashboard.order.list'))
+            ->assertOk()
+            ->assertSee('Daftar Order Selesai / Tunai')
+            ->assertSee('Daftar Order Kredit')
+            ->assertSee($cashOrder->id_order)
+            ->assertSee($settledDpOrder->id_order)
+            ->assertDontSee($creditOrder->id_order)
+            ->assertDontSee($partialDpOrder->id_order);
+
+        $this->actingAs($user)->get(route('dashboard.order.credit'))
+            ->assertOk()
+            ->assertSee('Daftar Order Kredit')
+            ->assertSee($creditOrder->id_order)
+            ->assertSee($partialDpOrder->id_order)
+            ->assertSee('Sisa Tagihan')
+            ->assertDontSee($cashOrder->id_order)
+            ->assertDontSee($settledDpOrder->id_order);
+
+        // Non-supplier tidak memiliki menu/rute daftar kredit supplier.
+        $retailCompany = $this->createCompany('Retail Lists', Company::TYPE_RETAIL);
+        $retailUser = $this->createUser($retailCompany);
+        $this->actingAs($retailUser)->get(route('dashboard.order.credit'))->assertNotFound();
+        $this->actingAs($retailUser)->get(route('dashboard.order.list'))
+            ->assertOk()
+            ->assertDontSee('Daftar Order Kredit');
+    }
+
+    public function test_supplier_can_partially_pay_then_settle_credit_order(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 6, 10, 9, 0, 0));
+
+        $company = $this->createCompany('Supplier Settle');
+        $user = $this->createUser($company);
+        $fixture = $this->createOrderFixtures($company);
+        $term = MasterPaymentTerm::where('company_id', $company->id)->where('name', '2 Minggu')->firstOrFail();
+
+        $this->actingAs($user)->post(route('dashboard.order.store'), $this->baseOrderPayload($fixture, [
+            'payment_type' => 'credit',
+            'payment' => '',
+            'payment_method' => '',
+            'payment_term_id' => $term->id,
+        ]))->assertSessionHas('success');
+        $order = Order::firstOrFail();
+
+        $this->actingAs($user)->get(route('dashboard.order.settle', ['id' => $order->id]))
+            ->assertOk()
+            ->assertSee('20.000');
+
+        // Pembayaran sebagian -> order masih di daftar kredit.
+        $this->actingAs($user)->post(route('dashboard.order.settle.store', ['id' => $order->id]), [
+            'payment_amount' => '5.000',
+            'payment_method' => 'TUNAI',
+        ])->assertRedirect(route('dashboard.order.credit'))->assertSessionHas('success');
+
+        $this->assertSame(5000, $order->fresh()->payment);
+        $this->assertSame('TUNAI', $order->fresh()->payment_method);
+        $this->assertSame(5000, CashIn::where('order_id', $order->id)->sum('fund'));
+
+        $this->actingAs($user)->get(route('dashboard.order.credit'))
+            ->assertOk()
+            ->assertSee($order->id_order);
+
+        // Nominal melebihi sisa tagihan ditolak.
+        $this->actingAs($user)->post(route('dashboard.order.settle.store', ['id' => $order->id]), [
+            'payment_amount' => '16.000',
+            'payment_method' => 'TUNAI',
+        ])->assertSessionHas('failed');
+        $this->assertSame(5000, $order->fresh()->payment);
+
+        // Pelunasan sisa -> order pindah ke daftar selesai / tunai.
+        $this->actingAs($user)->post(route('dashboard.order.settle.store', ['id' => $order->id]), [
+            'payment_amount' => '15.000',
+            'payment_method' => 'TUNAI',
+        ])->assertRedirect(route('dashboard.order.credit'))->assertSessionHas('success');
+
+        $this->assertSame(20000, $order->fresh()->payment);
+        $this->assertSame(0, $order->fresh()->change);
+        $this->assertSame(20000, CashIn::where('order_id', $order->id)->sum('fund'));
+
+        $this->actingAs($user)->get(route('dashboard.order.credit'))
+            ->assertOk()
+            ->assertSee('Data Kosong')
+            ->assertDontSee('Lunasi');
+        $this->actingAs($user)->get(route('dashboard.order.list'))
+            ->assertOk()
+            ->assertSee($order->id_order);
+
+        // Order yang sudah lunas tidak bisa dilunasi lagi.
+        $this->actingAs($user)->get(route('dashboard.order.settle', ['id' => $order->id]))->assertNotFound();
+
+        // Non-supplier tidak bisa mengakses pelunasan.
+        $retailCompany = $this->createCompany('Retail Settle', Company::TYPE_RETAIL);
+        $retailUser = $this->createUser($retailCompany);
+        $this->actingAs($retailUser)->get(route('dashboard.order.settle', ['id' => $order->id]))->assertNotFound();
+    }
 }

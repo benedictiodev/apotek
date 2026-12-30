@@ -82,8 +82,11 @@ Route::prefix("/dashboard")->middleware([
 
     Route::prefix("/order")->group(function () {
         Route::get("/", [OrderController::class, 'index'])->name('dashboard.order.list');
+        Route::get("/credit", [OrderController::class, 'creditIndex'])->name('dashboard.order.credit');
         Route::get("/create", [OrderController::class, 'create'])->name('dashboard.order.create');
         Route::post("/store", [OrderController::class, 'store'])->name('dashboard.order.store');
+        Route::get("/{id}/settle", [OrderController::class, 'settleForm'])->name('dashboard.order.settle');
+        Route::post("/{id}/settle", [OrderController::class, 'settle'])->name('dashboard.order.settle.store');
         Route::get("/{id}/show", [OrderController::class, 'showDetailOrder'])->name('dashboard.order.detail');
         Route::get("/{id}/print", [OrderController::class, 'printReceipt'])->name('dashboard.order.print');
     });
