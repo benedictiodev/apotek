@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MasterData\CustomerController;
 use App\Http\Controllers\MasterData\EmployeeController;
 use App\Http\Controllers\MasterData\PaymentMethodController;
+use App\Http\Controllers\MasterData\PaymentTermController;
 use App\Http\Controllers\MasterData\ProductCategoryController;
 use App\Http\Controllers\MasterData\SalesController;
 use App\Http\Controllers\MasterData\SupplierController;
@@ -81,8 +82,11 @@ Route::prefix("/dashboard")->middleware([
 
     Route::prefix("/order")->group(function () {
         Route::get("/", [OrderController::class, 'index'])->name('dashboard.order.list');
+        Route::get("/credit", [OrderController::class, 'creditIndex'])->name('dashboard.order.credit');
         Route::get("/create", [OrderController::class, 'create'])->name('dashboard.order.create');
         Route::post("/store", [OrderController::class, 'store'])->name('dashboard.order.store');
+        Route::get("/{id}/settle", [OrderController::class, 'settleForm'])->name('dashboard.order.settle');
+        Route::post("/{id}/settle", [OrderController::class, 'settle'])->name('dashboard.order.settle.store');
         Route::get("/{id}/show", [OrderController::class, 'showDetailOrder'])->name('dashboard.order.detail');
         Route::get("/{id}/print", [OrderController::class, 'printReceipt'])->name('dashboard.order.print');
     });
@@ -153,6 +157,14 @@ Route::prefix("/dashboard")->middleware([
             Route::get("/{id}/edit", [PaymentMethodController::class, 'edit'])->name('dashboard.master-data.payment-method.edit');
             Route::put("/{id}/update", [PaymentMethodController::class, 'update'])->name('dashboard.master-data.payment-method.update');
             Route::delete('/{id}', [PaymentMethodController::class, 'destroy'])->name('dashboard.master-data.payment-method.delete');
+        });
+        Route::prefix("/payment-term")->group(function () {
+            Route::get("/", [PaymentTermController::class, 'index'])->name('dashboard.master-data.payment-term');
+            Route::get("/create", [PaymentTermController::class, 'create'])->name('dashboard.master-data.payment-term.create');
+            Route::post("/store", [PaymentTermController::class, 'store'])->name('dashboard.master-data.payment-term.store');
+            Route::get("/{id}/edit", [PaymentTermController::class, 'edit'])->name('dashboard.master-data.payment-term.edit');
+            Route::put("/{id}/update", [PaymentTermController::class, 'update'])->name('dashboard.master-data.payment-term.update');
+            Route::delete('/{id}', [PaymentTermController::class, 'destroy'])->name('dashboard.master-data.payment-term.delete');
         });
     });
 

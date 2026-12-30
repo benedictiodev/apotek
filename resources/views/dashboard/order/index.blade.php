@@ -14,12 +14,12 @@
             <li>
               <div class="flex items-center">
                 <x-fas-chevron-right class="h-3 w-3 text-gray-400" />
-                <span class="ml-1 text-gray-400 md:ml-2" aria-current="page">Order Aktif</span>
+                <span class="ml-1 text-gray-400 md:ml-2" aria-current="page">{{ $listTitle }}</span>
               </div>
             </li>
           </ol>
         </nav>
-        <h1 class="text-xl font-semibold text-gray-900 sm:text-2xl">Order Aktif</h1>
+        <h1 class="text-xl font-semibold text-gray-900 sm:text-2xl">{{ $listTitle }}</h1>
       </div>
     </div>
 
@@ -37,7 +37,7 @@
     <div class="p-4 bg-white rounded-lg shadow-lg 2xl:col-span-2 sm:p-6 mb-4">
       <div class="block items-center justify-between sm:flex md:divide-x md:divide-gray-100 mb-4">
         <div class="mb-4 flex items-center sm:mb-0">
-          <form class="sm:pr-3 flex items-end gap-2" action="{{ route('dashboard.order.list') }}" method="GET" id="form-search">
+          <form class="sm:pr-3 flex items-end gap-2" action="{{ $listRoute }}" method="GET" id="form-search">
             <div class="relative mt-1 w-48 sm:w-56">
               <label for="order-search" class="mb-1 block text-xs font-medium text-gray-700">Tanggal</label>
               <input type="date" name="periode" id="order-search"
@@ -60,7 +60,7 @@
             </div>
             @if (request('periode') || request('q'))
               <div class="mt-1">
-                <a href="{{ route('dashboard.order.list') }}"
+                <a href="{{ $listRoute }}"
                   class="inline-block rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100">
                   Reset
                 </a>
@@ -113,6 +113,11 @@
                     <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">
                       Total
                     </th>
+                    @if ($isSupplier && $isCreditList)
+                      <th scope="col" class="p-4 text-right text-base font-bold uppercase text-white">
+                        Sisa Tagihan
+                      </th>
+                    @endif
                     <th scope="col" class="p-4 text-center text-base font-bold uppercase text-white">
                       Aksi
                     </th>
@@ -146,18 +151,32 @@
                           </p>
                         </td>
                         <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
-                          <p class="text-sm font-normal text-gray-900">{{ $item->due_date ?? '-' }}
+                          <p class="text-sm font-normal text-gray-900">{{ $item->due_date ? \Carbon\Carbon::parse($item->due_date)->format('d-m-Y') : '-' }}
                           </p>
                         </td>
                       @endif
                       <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
-                        <p class="text-sm font-normal text-gray-900">{{ $item->payment_method }}
+                        <p class="text-sm font-normal text-gray-900">{{ $item->payment_method === '-' ? '-' : $item->payment_method }}
                         </p>
+                        @if ($isSupplier)
+                          <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {{ ($item->payment_type ?? 'cash') === 'credit' ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800' }}">
+                            {{ ($item->payment_type ?? 'cash') === 'credit' ? 'Kredit' : 'Tunai' }}
+                          </span>
+                          @if ($isCreditList && $item->payment > 0)
+                            <p class="mt-1 text-xs text-gray-500">DP: {{ format_rupiah($item->payment) }}</p>
+                          @endif
+                        @endif
                       </td>
                       <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                         <p class="text-sm font-normal text-gray-900">{{ format_rupiah($item->total_payment) }}
                         </p>
                       </td>
+                      @if ($isSupplier && $isCreditList)
+                        <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
+                          <p class="text-sm font-medium text-amber-800">{{ format_rupiah(max(0, $item->total_payment - $item->payment)) }}
+                          </p>
+                        </td>
+                      @endif
                       <td class="text-center space-x-2 whitespace-nowrap p-4">
                         {{-- @can('master data-produk-perbarui') --}}
                           <a href="{{ route('dashboard.order.detail', ['id' => $item->id]) }}"
@@ -168,6 +187,13 @@
                             <x-fas-eye class="mr-2 h-4 w-4" />
                             Detail
                           </a>
+                          @if ($isSupplier && $isCreditList)
+                            <a href="{{ route('dashboard.order.settle', ['id' => $item->id]) }}"
+                                class="inline-flex items-center rounded-lg bg-green-700 px-3 py-2 text-center text-sm font-medium text-white hover:bg-green-800 focus:ring-4 focus:ring-green-300">
+                                <x-fas-money-bill class="mr-2 h-4 w-4" />
+                                Lunasi
+                            </a>
+                          @endif
                         {{-- @endcan --}}
                         {{-- @can('master data-produk-hapus') --}}
                           {{-- <button type="button" id="deleteProductButton"
@@ -184,14 +210,14 @@
                     </tr>
                   @empty
                     <tr>
-                      <td class="text-center text-base font-light p-4" colspan="{{ $isSupplier ? 9 : 8 }}">Data Kosong</td>
+                      <td class="text-center text-base font-light p-4" colspan="{{ $isSupplier ? ($isCreditList ? 10 : 9) : 8 }}">Data Kosong</td>
                     </tr>
                   @endforelse
                 </tbody>
                 @if ($isOwner)
                   <tfoot class="bg-sky-300">
                     <tr>
-                      <th scope="col" colspan="{{ $isSupplier ? 7 : 5 }}"
+                      <th scope="col" colspan="{{ $isSupplier ? ($isCreditList ? 8 : 7) : 5 }}"
                         class="p-4 text-left text-base font-bold uppercase text-white">
                         Jumlah Total
                       </th>
@@ -268,7 +294,7 @@
 
     function change_search() {
       let value = document.querySelector("#order-search").value;
-      document.querySelector("#form-search").action = `/dashboard/order`;
+      document.querySelector("#form-search").action = '{{ $listRoute }}';
       document.querySelector("#form-search").submit();
     }
   </script>

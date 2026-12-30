@@ -6,6 +6,7 @@ use App\Models\CashIn;
 use App\Models\CashMonthly;
 use App\Models\MasterCustomer;
 use App\Models\MasterPaymentMethod;
+use App\Models\MasterPaymentTerm;
 use App\Models\Order;
 use App\Models\OrderDetail;
 use App\Models\Product;
@@ -20,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
@@ -32,12 +34,39 @@ class OrderController extends Controller
 
     public function index(Request $request)
     {
+        return $this->orderList($request, false);
+    }
+
+    public function creditIndex(Request $request)
+    {
+        abort_unless(Auth::user()->company?->isSupplier() ?? false, 404);
+
+        return $this->orderList($request, true);
+    }
+
+    private function orderList(Request $request, bool $creditList)
+    {
         $isSupplier = Auth::user()->company?->isSupplier() ?? false;
         $isOwner = (bool) Auth::user()->is_owner;
 
         $data = Order::with(['Customer', 'User'])
             ->where("company_id", Auth::user()->company_id)
             ->where("status", "done");
+
+        if ($isSupplier) {
+            if ($creditList) {
+                // Order kredit yang masih ada sisa tagihan.
+                $data->where('payment_type', Order::PAYMENT_TYPE_CREDIT)
+                    ->whereColumn('payment', '<', 'total_payment');
+            } else {
+                // Order selesai: tunai (lunas) atau kredit yang sudah terlunasi.
+                $data->where(function ($query) {
+                    $query->where('payment_type', Order::PAYMENT_TYPE_CASH)
+                        ->orWhereNull('payment_type')
+                        ->orWhereColumn('payment', '>=', 'total_payment');
+                });
+            }
+        }
 
         // Supplier: tampilkan semua data secara default, tetapi tetap bisa difilter per hari.
         // Non-supplier: default tetap per hari ini.
@@ -58,11 +87,18 @@ class OrderController extends Controller
 
         $total = $isOwner ? (clone $data)->sum('total_payment') : 0;
 
+        $listTitle = $isSupplier
+            ? ($creditList ? 'Daftar Order Kredit' : 'Daftar Order Selesai / Tunai')
+            : 'Order Aktif';
+
         return view('dashboard.order.index', [
             'data' => $data->paginate(10),
             'total' => $total,
             'isSupplier' => $isSupplier,
             'isOwner' => $isOwner,
+            'isCreditList' => $creditList,
+            'listTitle' => $listTitle,
+            'listRoute' => $creditList ? route('dashboard.order.credit') : route('dashboard.order.list'),
         ]);
     }
 
@@ -79,9 +115,14 @@ class OrderController extends Controller
         $company = Auth::user()->company;
         $isSupplier = $company?->isSupplier() ?? false;
 
+        $paymentTerms = MasterPaymentTerm::where('company_id', Auth::user()->company_id)
+            ->orderBy('id')
+            ->get();
+
         return view('dashboard.order.create', [
             'customers' => $customers,
             'paymentMethod' => $paymentMethod,
+            'paymentTerms' => $paymentTerms,
             'isSupplier' => $isSupplier,
             'isAutoPrint' => $company?->isAutoPrintEnabled() ?? true,
         ]);
@@ -91,6 +132,11 @@ class OrderController extends Controller
     {
         try {
             $isSupplier = Auth::user()->company?->isSupplier() ?? false;
+            $paymentTypeInput = $request->input('payment_type');
+            $isSupplierCredit = $isSupplier && in_array($paymentTypeInput, [Order::PAYMENT_TYPE_CREDIT, 'credit_dp'], true);
+            $isSupplierCreditDp = $isSupplier && $paymentTypeInput === 'credit_dp';
+            $paymentInput = max(0, (int) str_replace('.', '', (string) $request->input('payment', '0')));
+            $isSupplierCreditWithoutDp = $isSupplierCredit && !$isSupplierCreditDp;
 
             $validate = $request->validate([
                 'customer_id' => $isSupplier ? 'required|exists:master_customers,id' : 'nullable|exists:master_customers,id',
@@ -98,10 +144,16 @@ class OrderController extends Controller
                 'discounts' => 'required',
                 'tax' => 'required',
                 'total_payment' => 'required',
-                'payment' => 'required',
-                'change' => 'required',
-                'payment_method' => 'required',
-                'due_date' => $isSupplier ? 'required|date' : 'nullable|date',
+                'payment' => $isSupplierCreditWithoutDp ? 'nullable' : 'required',
+                'change' => $isSupplierCredit ? 'nullable' : 'required',
+                'payment_method' => $isSupplierCreditWithoutDp ? 'nullable|string|max:255' : 'required|string|max:255',
+                'payment_type' => $isSupplier ? 'required|in:cash,credit,credit_dp' : 'nullable|in:cash,credit,credit_dp',
+                'delivery_date' => $isSupplier ? 'required|date' : 'nullable|date',
+                'payment_term_id' => $isSupplierCredit
+                    ? ['required', 'integer', Rule::exists('master_payment_terms', 'id')->where(function ($query) {
+                        $query->where('company_id', Auth::user()->company_id)->whereNull('deleted_at');
+                    })]
+                    : ['nullable', 'integer'],
                 'is_print' => 'nullable|integer|in:0,1',
 
                 'product_id' => 'required|array|min:1',
@@ -124,6 +176,7 @@ class OrderController extends Controller
             $id_order = Carbon::now()->format('Ymd') . str_pad($next_sequence, 4, '0', STR_PAD_LEFT);;
 
             DB::beginTransaction();
+            $transactionStarted = true;
 
             $totalProfit = 0;
             $InsertToOrderDetail = [];
@@ -199,23 +252,48 @@ class OrderController extends Controller
                 ProductStock::where('id', $dataProductStock->id)->decrement('stock', $quantityOnBaseUom);
             }
 
+            // Hitung jatuh tempo di server untuk order kredit (dari tanggal order + durasi tempo).
+            $paymentTypeInput = $isSupplier ? ($validate['payment_type'] ?? Order::PAYMENT_TYPE_CASH) : Order::PAYMENT_TYPE_CASH;
+            $paymentType = $isSupplier
+                ? (($paymentTypeInput === 'credit_dp') ? Order::PAYMENT_TYPE_CREDIT : $paymentTypeInput)
+                : Order::PAYMENT_TYPE_CASH;
+
+            $paymentTerm = null;
+            if ($isSupplierCredit) {
+                $paymentTerm = MasterPaymentTerm::where('company_id', Auth::user()->company_id)
+                    ->where('id', $validate['payment_term_id'])
+                    ->first();
+            }
+            $dueDate = ($isSupplierCredit && $paymentTerm)
+                ? $paymentTerm->calculateDueDate(now())->toDateString()
+                : null;
+
+            $totalPaymentAmount = (int) str_replace('.', '', $validate['total_payment']);
+            $paymentAmount = max(0, (int) str_replace('.', '', (string) ($validate['payment'] ?? 0)));
+            $changeAmount = $isSupplierCredit
+                ? max(0, $paymentAmount - $totalPaymentAmount)
+                : (int) str_replace('.', '', (string) ($validate['change'] ?? 0));
+
             $store = Order::create([
                 'id_order' => $id_order,
                 'sequence' => $next_sequence,
                 'customer_id' => $validate['customer_id'] ?? null,
                 'cashier_id' => Auth::user()->id,
                 'date_time' => now(),
-                'due_date' => $isSupplier ? $validate['due_date'] : null,
+                'due_date' => $dueDate,
+                'payment_type' => $paymentType,
+                'delivery_date' => $isSupplier ? $validate['delivery_date'] : null,
+                'payment_term_id' => ($isSupplierCredit && $paymentTerm) ? $paymentTerm->id : null,
                 'total_price_item' => (int) str_replace('.', '', $validate['total_price_item']),
                 'discount' => $validate['discounts'] ?? 0,
                 'total_discount' => (int) str_replace('.', '', $request->total_discounts ?? 0),
                 'tax' => $validate['tax'] ?? 0,
                 'total_tax' => (int) str_replace('.', '', $request->total_tax ?? 0),
-                'total_payment' => (int) str_replace('.', '', $validate['total_payment']),
-                'payment' => (int) str_replace('.', '', $validate['payment']),
-                'change' => (int) str_replace('.', '', $validate['change']),
+                'total_payment' => $totalPaymentAmount,
+                'payment' => $paymentAmount,
+                'change' => $changeAmount,
                 'profit' => $totalProfit,
-                'payment_method' => $validate['payment_method'],
+                'payment_method' => $validate['payment_method'] ?? '-',
                 'status' => 'done',
                 'remarks' => '',
                 'company_id' => Auth::user()->company_id,
@@ -241,34 +319,9 @@ class OrderController extends Controller
                 ]);
             }
 
-            CashIn::create([
-                'company_id' => Auth::user()->company_id,
-                'fund' => (int) str_replace('.', '', $validate['total_payment']),
-                'remark' => null,
-                'date_time' => Carbon::now()->toDateTimeString(),
-                'type' => $validate['payment_method'],
-                'order_id' => $store->id,
-                'remarks_from_master' => null,
-            ]);
-
-            $cash_monthly = CashMonthly::where("company_id", Auth::user()->company_id)
-                ->where("date", Carbon::now()->toDateString())->first();
-
-            if ($cash_monthly) {
-                CashMonthly::where("id", $cash_monthly->id)->update([
-                    "kredit" => (int) $cash_monthly->kredit + ((int) str_replace('.', '', $validate['total_payment'])),
-                    "amount" => (int) $cash_monthly->amount + ((int) str_replace('.', '', $validate['total_payment'])),
-                    "total_amount" => (int) $cash_monthly->total_amount + ((int) str_replace('.', '', $validate['total_payment'])),
-                ]);
-            } else {
-                CashMonthly::create([
-                    "company_id" => Auth::user()->company_id,
-                    "debit" => 0,
-                    "kredit" => ((int) str_replace('.', '', $validate['total_payment'])),
-                    "amount" => ((int) str_replace('.', '', $validate['total_payment'])),
-                    "total_amount" => ((int) str_replace('.', '', $validate['total_payment'])),
-                    "date" => Carbon::now()->toDateString()
-                ]);
+            // Order supplier kredit dianggap piutang (belum lunas), jadi belum dicatat ke kas masuk / kas bulanan.
+            if (!$isSupplierCredit) {
+                $this->recordCashIn($store, $totalPaymentAmount, $validate['payment_method']);
             }
 
             if ($store) {
@@ -285,13 +338,19 @@ class OrderController extends Controller
                 return redirect()->route('dashboard.order.create')->with('failed', "Gagal menambahkan data order");
             }
         } catch (ValidationException $error) {
-            DB::rollBack();
+            if ($transactionStarted ?? false) {
+                DB::rollBack();
+            }
             throw $error;
         } catch (OrderValidationException $error) {
-            DB::rollBack();
+            if ($transactionStarted ?? false) {
+                DB::rollBack();
+            }
             return redirect()->route('dashboard.order.create')->with('failed', $error->getMessage());
         } catch (Exception $error) {
-            DB::rollBack();
+            if ($transactionStarted ?? false) {
+                DB::rollBack();
+            }
             Log::error('Gagal menyimpan order: ' . $error->getMessage(), ['exception' => $error]);
             return redirect()->route('dashboard.order.create')->with('failed', "Gagal menambahkan data order");
         }
@@ -322,5 +381,118 @@ class OrderController extends Controller
         }
 
         return view("dashboard.print", compact("order"));
+    }
+
+    public function settleForm(int $id)
+    {
+        $order = $this->findSettleableOrder($id);
+
+        $paymentMethods = MasterPaymentMethod::query()
+            ->where('company_id', Auth::user()->company_id)
+            ->get();
+
+        return view('dashboard.order.settle', [
+            'order' => $order,
+            'paymentMethods' => $paymentMethods,
+            'remaining' => max(0, $order->total_payment - $order->payment),
+        ]);
+    }
+
+    public function settle(Request $request, int $id)
+    {
+        $validate = $request->validate([
+            'payment_amount' => 'required|string',
+            'payment_method' => 'required|string|max:255',
+        ]);
+
+        $amount = (int) str_replace('.', '', $validate['payment_amount']);
+
+        try {
+            DB::beginTransaction();
+
+            $order = $this->findSettleableOrder($id, true);
+            $remaining = max(0, $order->total_payment - $order->payment);
+
+            if ($amount <= 0 || $amount > $remaining) {
+                throw new OrderValidationException('Nominal pembayaran harus lebih dari 0 dan tidak melebihi sisa tagihan (' . format_rupiah($remaining) . ').');
+            }
+
+            $totalPaid = $order->payment + $amount;
+            $order->update([
+                'payment' => $totalPaid,
+                'payment_method' => $validate['payment_method'],
+                'change' => max(0, $totalPaid - $order->total_payment),
+            ]);
+
+            $this->recordCashIn($order, $amount, $validate['payment_method']);
+
+            DB::commit();
+
+            $message = $totalPaid >= $order->total_payment
+                ? 'Order ' . $order->id_order . ' telah selesai / lunas.'
+                : 'Pembayaran order ' . $order->id_order . ' berhasil dicatat. Sisa tagihan: ' . format_rupiah($order->total_payment - $totalPaid);
+
+            return redirect()->route('dashboard.order.credit')->with('success', $message);
+        } catch (ValidationException $error) {
+            DB::rollBack();
+            throw $error;
+        } catch (OrderValidationException $error) {
+            DB::rollBack();
+            return redirect()->route('dashboard.order.settle', ['id' => $id])->with('failed', $error->getMessage());
+        } catch (Exception $error) {
+            DB::rollBack();
+            Log::error('Gagal melunasi order: ' . $error->getMessage(), ['exception' => $error]);
+            return redirect()->route('dashboard.order.settle', ['id' => $id])->with('failed', 'Gagal mencatat pembayaran order.');
+        }
+    }
+
+    private function findSettleableOrder(int $id, bool $lockForUpdate = false): Order
+    {
+        $isSupplier = Auth::user()->company?->isSupplier() ?? false;
+        abort_unless($isSupplier, 404);
+
+        $query = Order::where('company_id', Auth::user()->company_id)
+            ->where('status', 'done')
+            ->where('payment_type', Order::PAYMENT_TYPE_CREDIT)
+            ->whereColumn('payment', '<', 'total_payment');
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        return $query->findOrFail($id);
+    }
+
+    private function recordCashIn(Order $order, int $amount, string $paymentMethod): void
+    {
+        CashIn::create([
+            'company_id' => Auth::user()->company_id,
+            'fund' => $amount,
+            'remark' => null,
+            'date_time' => Carbon::now()->toDateTimeString(),
+            'type' => $paymentMethod,
+            'order_id' => $order->id,
+            'remarks_from_master' => null,
+        ]);
+
+        $cashMonthly = CashMonthly::where('company_id', Auth::user()->company_id)
+            ->where('date', Carbon::now()->toDateString())->first();
+
+        if ($cashMonthly) {
+            CashMonthly::where('id', $cashMonthly->id)->update([
+                'kredit' => (int) $cashMonthly->kredit + $amount,
+                'amount' => (int) $cashMonthly->amount + $amount,
+                'total_amount' => (int) $cashMonthly->total_amount + $amount,
+            ]);
+        } else {
+            CashMonthly::create([
+                'company_id' => Auth::user()->company_id,
+                'debit' => 0,
+                'kredit' => $amount,
+                'amount' => $amount,
+                'total_amount' => $amount,
+                'date' => Carbon::now()->toDateString(),
+            ]);
+        }
     }
 }
