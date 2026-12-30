@@ -352,7 +352,7 @@
 
     <div class="invoice-meta">
         <div class="meta-left"><strong>No. Faktur</strong> : {{ $order->id_order }}</div>
-        <div class="meta-center"><strong>Tanggal</strong> : {{ $orderDateFormatted }}</div>
+        <div class="meta-center"><strong>Tanggal Pengiriman</strong> : {{ $deliveryDateFormatted }}</div>
         <div class="meta-right">
             @if ($order->due_date)
                 <strong>Jatuh Tempo</strong> : {{ $dueDateFormatted }}
@@ -361,8 +361,8 @@
             @endif
         </div>
     </div>
+    <div class="invoice-submeta"><strong>Jenis Pembayaran</strong> : {{ $paymentTypeLabel }}</div>
     <div class="invoice-submeta">{{ $orderDateTimeFormatted }} / {{ $order->User->name ?? '-' }}</div>
-    <div class="invoice-submeta"><strong>Jenis Pembayaran</strong> : {{ $paymentTypeLabel }} &nbsp;|&nbsp; <strong>Tanggal Pengiriman</strong> : {{ $deliveryDateFormatted }}</div>
 
     <table class="items">
         <thead>

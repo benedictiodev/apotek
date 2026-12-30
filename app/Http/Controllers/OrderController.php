@@ -98,7 +98,11 @@ class OrderController extends Controller
     {
         try {
             $isSupplier = Auth::user()->company?->isSupplier() ?? false;
-            $isSupplierCredit = $isSupplier && $request->input('payment_type') === Order::PAYMENT_TYPE_CREDIT;
+            $paymentTypeInput = $request->input('payment_type');
+            $isSupplierCredit = $isSupplier && in_array($paymentTypeInput, [Order::PAYMENT_TYPE_CREDIT, 'credit_dp'], true);
+            $isSupplierCreditDp = $isSupplier && $paymentTypeInput === 'credit_dp';
+            $paymentInput = max(0, (int) str_replace('.', '', (string) $request->input('payment', '0')));
+            $isSupplierCreditWithoutDp = $isSupplierCredit && !$isSupplierCreditDp;
 
             $validate = $request->validate([
                 'customer_id' => $isSupplier ? 'required|exists:master_customers,id' : 'nullable|exists:master_customers,id',
@@ -106,10 +110,10 @@ class OrderController extends Controller
                 'discounts' => 'required',
                 'tax' => 'required',
                 'total_payment' => 'required',
-                'payment' => $isSupplierCredit ? 'nullable' : 'required',
+                'payment' => $isSupplierCreditWithoutDp ? 'nullable' : 'required',
                 'change' => $isSupplierCredit ? 'nullable' : 'required',
-                'payment_method' => 'required',
-                'payment_type' => $isSupplier ? 'required|in:cash,credit' : 'nullable|in:cash,credit',
+                'payment_method' => $isSupplierCreditWithoutDp ? 'nullable|string|max:255' : 'required|string|max:255',
+                'payment_type' => $isSupplier ? 'required|in:cash,credit,credit_dp' : 'nullable|in:cash,credit,credit_dp',
                 'delivery_date' => $isSupplier ? 'required|date' : 'nullable|date',
                 'payment_term_id' => $isSupplierCredit
                     ? ['required', 'integer', Rule::exists('master_payment_terms', 'id')->where(function ($query) {
@@ -215,7 +219,12 @@ class OrderController extends Controller
             }
 
             // Hitung jatuh tempo di server untuk order kredit (dari tanggal order + durasi tempo).
-            $paymentType = $isSupplier ? ($validate['payment_type'] ?? Order::PAYMENT_TYPE_CASH) : Order::PAYMENT_TYPE_CASH;
+            $paymentTypeInput = $isSupplier ? ($validate['payment_type'] ?? Order::PAYMENT_TYPE_CASH) : Order::PAYMENT_TYPE_CASH;
+            $isCreditWithDp = $isSupplier && $paymentTypeInput === 'credit_dp';
+            $paymentType = $isSupplier
+                ? (($paymentTypeInput === 'credit_dp') ? Order::PAYMENT_TYPE_CREDIT : $paymentTypeInput)
+                : Order::PAYMENT_TYPE_CASH;
+
             $paymentTerm = null;
             if ($isSupplierCredit) {
                 $paymentTerm = MasterPaymentTerm::where('company_id', Auth::user()->company_id)
@@ -251,7 +260,7 @@ class OrderController extends Controller
                 'payment' => $paymentAmount,
                 'change' => $changeAmount,
                 'profit' => $totalProfit,
-                'payment_method' => $validate['payment_method'],
+                'payment_method' => $validate['payment_method'] ?? '-',
                 'status' => 'done',
                 'remarks' => '',
                 'company_id' => Auth::user()->company_id,

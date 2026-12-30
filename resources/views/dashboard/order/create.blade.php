@@ -26,6 +26,11 @@
             </a>
         </div>
 
+        @if (session('success'))
+            <div class="mb-4 rounded-lg bg-green-50 p-4 text-sm text-green-800" role="alert">
+                <span class="font-medium">{{ session('success') }}</span>
+            </div>
+        @endif
         @if (session('failed'))
             <div class="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-800" role="alert">
                 <span class="font-medium">{{ session('failed') }}</span>
@@ -191,19 +196,6 @@
                                         <div class="absolute top-[-11px] left-0 right-0 flex justify-center">
                                             <div class="bg-white px-4 text-sm font-semibold">Formulir pembayaran</div>
                                         </div>
-                                        <div class="mb-3">
-                                            <label for="payment_method"
-                                                class="mb-2 block text-sm font-medium text-gray-900">
-                                                Tipe Pembayaran
-                                            </label>
-                                            <select id="payment_method" name="payment_method" required
-                                                class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500">
-                                                <option disabled value="">Pilih Tipe Pembayaran</option>
-                                                @foreach ($paymentMethod as $item)
-                                                    <option value="{{ $item->name }}">{{ $item->name }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
                                         @if ($isSupplier)
                                             <div class="mb-3">
                                                 <label for="payment_type"
@@ -215,8 +207,24 @@
                                                     class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500">
                                                     <option value="cash" selected>Tunai (Lunas)</option>
                                                     <option value="credit">Kredit</option>
+                                                    <option value="credit_dp">Kredit dengan DP</option>
                                                 </select>
                                             </div>
+                                        @endif
+                                        <div class="mb-3" id="payment_method_wrapper">
+                                            <label for="payment_method"
+                                                class="mb-2 block text-sm font-medium text-gray-900">
+                                                Tipe Pembayaran <span id="payment_method_required_mark" class="text-red-500">*</span>
+                                            </label>
+                                            <select id="payment_method" name="payment_method" required
+                                                class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500">
+                                                <option disabled value="">Pilih Tipe Pembayaran</option>
+                                                @foreach ($paymentMethod as $item)
+                                                    <option value="{{ $item->name }}">{{ $item->name }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        @if ($isSupplier)
                                             <div class="mb-3">
                                                 <label for="delivery_date"
                                                     class="mb-2 block text-sm font-medium text-gray-900">
@@ -323,14 +331,14 @@
                                                 class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
                                                 placeholder="Total Harga Yang Harus Dibayar" readonly>
                                         </div>
-                                        <div class="mb-3">
+                                        <div class="mb-3" id="payment_amount_wrapper">
                                             <label for="payment" id="payment_label"
                                                 class="mb-2 block text-sm font-medium text-gray-900">Pembayaran</label>
                                             <input type="text" min="0" name="payment" id="payment"
                                                 class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-600 focus:ring-primary-600"
                                                 placeholder="Pembayaran" onkeyup="count_change_payment()">
                                         </div>
-                                        <div class="">
+                                        <div class="" id="change_wrapper">
                                             <label for="change"
                                                 class="mb-2 block text-sm font-medium text-gray-900">Kembalian</label>
                                             <input type="text" min="0" name="change" id="change"
@@ -874,31 +882,78 @@
             }
         }
 
+        const getPaymentTypeValue = () => $('#payment_type').val() || 'cash';
+
         const isSupplierCreditPayment = () => {
-            return isSupplier && $('#payment_type').val() === 'credit';
+            if (!isSupplier) return false;
+            const type = getPaymentTypeValue();
+            return type === 'credit' || type === 'credit_dp';
+        };
+
+        const isSupplierCreditDpPayment = () => {
+            return isSupplier && getPaymentTypeValue() === 'credit_dp';
+        };
+
+        const syncPaymentMethodVisibility = () => {
+            if (!isSupplier) return;
+
+            const isCredit = isSupplierCreditPayment();
+            const isCreditDp = isSupplierCreditDpPayment();
+
+            // Tipe pembayaran hanya relevan untuk tunai atau kredit dengan DP.
+            const hidePaymentMethod = isCredit && !isCreditDp;
+            $('#payment_method_wrapper').toggleClass('hidden', hidePaymentMethod);
+            $('#payment_method').prop('required', !hidePaymentMethod);
+            $('#payment_method_required_mark').toggleClass('hidden', hidePaymentMethod);
+            if (hidePaymentMethod) {
+                $('#payment_method').val('');
+            }
+
+            // Input pembayaran/DP hanya muncul untuk tunai atau kredit dengan DP.
+            const showPaymentAmount = !isCredit || isCreditDp;
+            $('#payment_amount_wrapper').toggleClass('hidden', !showPaymentAmount);
+            $('#change_wrapper').toggleClass('hidden', isCredit && !isCreditDp);
+            $('#payment_label').text(isCreditDp ? 'Pembayaran DP (Uang Muka)' : 'Pembayaran');
+            $('#change_wrapper label').text(isCreditDp ? 'Sisa / Kelebihan Bayar' : 'Kembalian');
+
+            if (!showPaymentAmount) {
+                $('#payment').val('0');
+                $('#change').val('0');
+            }
+
+            // Catatan kredit
+            const showCreditNote = isCredit;
+            $('#credit_payment_note').toggleClass('hidden', !showCreditNote);
+            $('#credit_payment_note').text(isCreditDp
+                ? 'Order kredit dengan DP dicatat sebagai piutang. Masukkan nominal uang muka dan pilih tipe pembayarannya.'
+                : 'Order kredit dicatat sebagai piutang (belum masuk kas). Tidak perlu mengisi tipe pembayaran.');
         };
 
         const handlePaymentTypeChange = () => {
             if (!isSupplier) return;
 
             const isCredit = isSupplierCreditPayment();
+            const isCreditDp = isSupplierCreditDpPayment();
             $('#payment_term_wrapper').toggleClass('hidden', !isCredit);
             $('#payment_term_id').prop('required', isCredit);
-            $('#payment_label').text(isCredit ? 'Pembayaran (Opsional / Uang Muka)' : 'Pembayaran');
-            $('#credit_payment_note').toggleClass('hidden', !isCredit);
 
             if (!isCredit) {
                 $('#payment_term_id').val('');
                 $('#due_date').val('');
                 $('#due_date_preview').val('');
-                count_change_payment();
             } else {
-                if (!$('#payment').val()) {
-                    $('#payment').val('0');
-                }
                 updateDueDatePreview();
-                count_change_payment();
             }
+
+            if (isCreditDp && (!$('#payment').val() || $('#payment').val() === '0')) {
+                // biarkan user isi, tapi pastikan field tampil
+            }
+            if (isCredit && !isCreditDp) {
+                $('#payment').val('0');
+            }
+
+            syncPaymentMethodVisibility();
+            count_change_payment();
         };
 
         const updateDueDatePreview = () => {
@@ -951,6 +1006,7 @@
                 : (payment - total_payment);
             $('#change').val(update_to_format_rupiah(difference));
             $('#payment').val(update_to_format_rupiah(payment));
+            syncPaymentMethodVisibility();
         };
 
         const submit_order = () => {
@@ -963,6 +1019,21 @@
             if (!isSupplierCreditPayment() && total_payment > payment) {
                 message = 'Opps Terjadi kesalahan pada bagian pembayaran!';
                 condition_success = false;
+            }
+
+            if (isSupplier && !isSupplierCreditPayment() && !$('#payment_method').val()) {
+                message = 'Tipe pembayaran wajib dipilih!';
+                condition_success = false;
+            }
+
+            if (isSupplierCreditDpPayment()) {
+                if (payment <= 0) {
+                    message = 'Nominal DP wajib diisi untuk Kredit dengan DP!';
+                    condition_success = false;
+                } else if (!$('#payment_method').val()) {
+                    message = 'Tipe pembayaran wajib dipilih untuk DP!';
+                    condition_success = false;
+                }
             }
 
             if (isSupplier && !$('#delivery_date').val()) {
@@ -1001,6 +1072,10 @@
             $('#button-close_order').trigger('click');
             $('#trigger-drawer-confirm_order').trigger('click');
         };
+
+        if (isSupplier) {
+            handlePaymentTypeChange();
+        }
     </script>
 
     @if(session('printUrl'))
