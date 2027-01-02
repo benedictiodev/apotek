@@ -54,7 +54,7 @@
             </div>
             <div class="mt-1">
               <button type="submit"
-                class="rounded-lg bg-primary-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300">
+                class="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300">
                 Cari
               </button>
             </div>
@@ -197,6 +197,7 @@
                           @if (! $isSupplier && ($item->orders_sum_quantity ?? 0) > ($item->returned_qty ?? 0))
                             <a href="{{ route('dashboard.order.return.form', ['id' => $item->id]) }}"
                                 class="inline-flex items-center rounded-lg bg-amber-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-amber-700 focus:ring-4 focus:ring-amber-300">
+                                <x-fas-repeat class="mr-2 h-4 w-4" />
                                 Retur
                             </a>
                           @endif

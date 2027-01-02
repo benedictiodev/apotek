@@ -121,6 +121,7 @@
                         <a href="{{ route('dashboard.order.return.print', ['id' => $item->id]) }}"
                           target="_blank"
                           class="inline-flex items-center rounded-lg bg-slate-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-slate-800 focus:ring-4 focus:ring-slate-300">
+                          <x-fas-file class="mr-2 h-4 w-4" />
                           Cetak
                         </a>
                       </td>
