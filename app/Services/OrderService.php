@@ -23,6 +23,6 @@ class OrderService
 
     public function getOrderById(int $id)
     {
-        return Order::query()->with(["User", "Orders", "Orders.Product"])->findOrFail($id);
+        return Order::query()->with(["User", 'User.company', "Orders", "Orders.Product"])->findOrFail($id);
     }
 }

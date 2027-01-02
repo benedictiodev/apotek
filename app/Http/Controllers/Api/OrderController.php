@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\OrderValidationException;
 use App\Http\Controllers\Controller;
 use App\Models\OrderDetail;
 use App\Services\CashInService;
@@ -16,6 +17,7 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -68,20 +70,37 @@ class OrderController extends Controller
             $id_order = Carbon::now()->format('Ymd') . str_pad($next_sequence, 4, '0', STR_PAD_LEFT);
 
             DB::beginTransaction();
+
             $profit = 0;
             $order_detail = [];
-            $temp = [];
+            $order_discount_percent = (float) ($validate['discounts'] ?? 0);
+
             foreach ($validate["items"] as $key => $item) {
-                $product_detail = $this->productDetailService->getProductDetail($item["product_detail_id"]);
                 $product = $this->productService->getProduct($item["product_id"]);
+                $product_detail = $this->productDetailService->getProductDetail($item["product_detail_id"]);
+                $product_stock = $this->productStockService->getProductStockWithLockForUpdate($item["batch_id"], $item["product_id"]);
 
-                $temp[$key]["product_detail_id"] = $product_detail;
-                $temp[$key]["product"] = $product_detail;
+                if (!$product || !$product_detail || !$product_stock) {
+                    throw new OrderValidationException('Data produk pada order tidak valid.');
+                }
 
-                $quantity_on_base_uom = $item["quantity"] * $product_detail->contains;
-                $total_discount = $item["total_price"] * (0) / 100;
-                $fix_amount = $item["total_price"] - $total_discount;
-                $base_price = $product->purchase_price * $quantity_on_base_uom;
+                $quantity = (int) $item["quantity"];
+                $price = (int) $item["price"];
+
+                $total_price = $price * $quantity;
+                $quantity_on_base_uom = (int) round($item["quantity"] * (float)$product_detail->contains);
+
+                // Nilai neto baris setelah diskon item (diskon master produk utk retail,
+                // diskon supplier yang diinput user utk company supplier).
+                $amount = (int) $item["total_price"];
+                $base_price = ((int) ($product->purchase_price ?? 0)) * $quantity_on_base_uom;
+
+                $product_discount = (float) ($item["discount"] ?? 0);
+
+                $total_discount_order = (int) round($amount * $order_discount_percent / 100);
+                $fix_amount = $amount - $total_discount_order;
+                $item_profit = $fix_amount - (int) round($base_price);
+
 
                 $order_detail[] = [
                     'product_id' => $item["product_id"],
@@ -89,27 +108,28 @@ class OrderController extends Controller
                     'product_stok_id' => $item["batch_id"],
                     'uom' => $product_detail->Uom->name,
                     'quantity_on_base_uom' => $quantity_on_base_uom,
-                    'price' => $item["price"],
-                    'quantity' => $item["quantity"],
-                    'total_price' => $item["total_price"],
-                    'discount' => 0,
-                    'total_discount' => $total_discount,
-                    'amount' => $item["total_price"],
-                    'discount_order' => 0,
-                    'total_discount_order' => $item["total_price"] * (0) / 100,
-                    'fix_amount' => $item["total_price"] - 0,
+                    'price' => $price,
+                    'quantity' => $quantity,
+                    'total_price' => $total_price,
+                    'discount' => $product_discount,
+                    'total_discount' => (int) round($total_price * $product_discount / 100),
+                    'amount' => $amount,
+                    'discount_order' => $order_discount_percent,
+                    'total_discount_order' => $total_discount_order,
+                    'fix_amount' => $fix_amount,
                     'base_price' => $base_price,
                     'purchase_price' => $product->purchase_price,
-                    'profit' => $fix_amount - $base_price,
+                    'profit' => $item_profit,
                 ];
 
-                $profit += $fix_amount - $base_price;
+                $profit += $item_profit;
 
-                $product_stock = $this->productStockService->getProductStock($item["batch_id"]);
+                // Validasi stok cukup lalu kurangi stok secara atomik (baris sudah dikunci).
+                if ((int) $product_stock->stock < $quantity_on_base_uom) {
+                    throw new OrderValidationException('Stok produk ' . $product->name . ' tidak mencukupi.');
+                }
 
-                $product_stock->update([
-                    "stock" => $product_stock->stock - $quantity_on_base_uom
-                ]);
+                $this->productStockService->decrementStock($product_stock->id, $quantity_on_base_uom);
             }
 
             $store = $this->orderService->store([
@@ -137,9 +157,7 @@ class OrderController extends Controller
                 $item['order_id'] = $store->id;
                 $store_order_detail = $this->orderDetailService->store($item);
 
-                $product_stock = $this->productStockService->getProductStock($store_order_detail->product_stok_id);
-
-                $balance_after = $product_stock["stock"] - $store_order_detail->quantity_on_base_uom;
+                $balance_after = $this->productStockService->getProductStock($store_order_detail->product_stok_id)->stock;
 
                 $this->stockLogService->store([
                     'product_id' => $store_order_detail->product_id,
@@ -193,7 +211,7 @@ class OrderController extends Controller
                     "data" => $store
                 ]);
             }
-        } catch (Exception $e) {
+        } catch (Exception | ValidationException | OrderValidationException $e) {
             DB::rollBack();
             return response()->json([
                 "status" => false,
