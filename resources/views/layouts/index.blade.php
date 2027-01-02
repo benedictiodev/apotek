@@ -22,7 +22,7 @@
     @stack('style')
 </head>
 
-<body class="antialiased bg-sky-50 dark:bg-gray-900">
+<body class="antialiased bg-sky-50">
     @include('layouts.header')
     <div class="flex pt-16 overflow-hidden bg-sky-50">
         @if (Str::startsWith(Route::currentRouteName(), 'management.'))
@@ -37,7 +37,7 @@
         @endif
 
         <div id="main-content" class="relative w-full h-full overflow-y-auto bg-sky-50 lg:ml-64">
-            <main class="h-[calc(100vh-72px)] bg-sky-50 px-4 pt-6">@yield('main')</main>
+            <main class="min-h-[calc(100vh-4rem)] bg-sky-50 px-4 pb-8 pt-6">@yield('main')</main>
         </div>
     </div>
 
