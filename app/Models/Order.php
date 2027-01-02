@@ -27,6 +27,16 @@ class Order extends Model
         return $this->hasMany(OrderDetail::class, 'order_id', 'id');
     }
 
+    public function Returns()
+    {
+        return $this->hasMany(OrderReturn::class, 'order_id');
+    }
+
+    public function ReturnDetails()
+    {
+        return $this->hasManyThrough(OrderReturnDetail::class, OrderReturn::class, 'order_id', 'order_return_id');
+    }
+
     public function Customer()
     {
         return $this->belongsTo(MasterCustomer::class, 'customer_id')->withTrashed();

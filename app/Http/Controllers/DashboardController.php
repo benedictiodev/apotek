@@ -10,6 +10,9 @@ use App\Models\MasterProductCategory;
 use App\Models\Order;
 use App\Models\OrderDetail;
 use App\Models\OrderItems;
+use App\Models\OrderReturn;
+use App\Models\OrderReturnDetail;
+use App\Models\OrderReturnExchangeDetail;
 use App\Models\Product;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -48,6 +51,33 @@ class DashboardController extends Controller
             ->orderBy(DB::raw('DATE(date_time)'), 'ASC')
             ->get();
 
+        // Retur mengurangi penjualan, produk terjual, dan laba yang dilaporkan.
+        // Tukar barang memulihkan nilai barang pengganti sebagai penjualan, sehingga
+        // penurunan bersih setara dengan uang kembali (total_refund - exchange_total).
+        $returnToday = (int) OrderReturn::where('company_id', Auth::user()->company_id)
+            ->where('date_time', 'like', Carbon::now()->toDateString() . '%')
+            ->sum('cash_refund');
+        $returnMonth = (int) OrderReturn::where('company_id', Auth::user()->company_id)
+            ->where('date_time', 'like', $month . '%')
+            ->sum('cash_refund');
+        $returnedItemMonth = (int) OrderReturnDetail::query()
+            ->whereHas('OrderReturn', function ($query) use ($month) {
+                $query->where('company_id', Auth::user()->company_id)
+                    ->where('date_time', 'like', $month . '%');
+            })
+            ->sum('quantity')
+            - (int) OrderReturnExchangeDetail::query()
+                ->whereHas('OrderReturn', function ($query) use ($month) {
+                    $query->where('company_id', Auth::user()->company_id)
+                        ->where('date_time', 'like', $month . '%');
+                })
+                ->sum('quantity');
+        $returnChart = OrderReturn::where('company_id', Auth::user()->company_id)
+            ->select(DB::raw('SUM(cash_refund) as cash_refund'), DB::raw('Date(date_time) AS date'))
+            ->where('date_time', 'like', $month . '%')
+            ->groupBy(DB::raw('DATE(date_time)'))
+            ->pluck('cash_refund', 'date');
+
         $result_chart_order_label = array();
         $result_chart_order_value = array();
         $index_data_chart = 0;
@@ -59,7 +89,7 @@ class DashboardController extends Controller
                 $index_data_chart += 1;
             }
             array_push($result_chart_order_label, $i < 10 ? '0' . $i : $i);
-            array_push($result_chart_order_value, $fund);
+            array_push($result_chart_order_value, max(0, $fund - (int) ($returnChart[$days] ?? 0)));
         }
 
         $category = MasterProductCategory::where('company_id', Auth::user()->company_id)->get();
@@ -95,9 +125,9 @@ class DashboardController extends Controller
             'category' => count($category),
             'product' => count($product),
             'fund_master' => count($fund_master),
-            'order_date_now' => $order_date_now->total_payment,
-            'order_month_now' => $order_month_now->total_payment,
-            'order_item' => $order_item->quantity,
+            'order_date_now' => max(0, (int) $order_date_now->total_payment - $returnToday),
+            'order_month_now' => max(0, (int) $order_month_now->total_payment - $returnMonth),
+            'order_item' => max(0, (int) $order_item->quantity - $returnedItemMonth),
             'result_chart_order_label' => $result_chart_order_label,
             'result_chart_order_value' => $result_chart_order_value,
             'showCustomerSales' => $showCustomerSales,

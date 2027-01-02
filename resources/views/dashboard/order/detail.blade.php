@@ -35,6 +35,12 @@
                             Lunasi
                         </a>
                     @endif
+                    @if (! $isSupplier && $hasReturnable)
+                        <a href="{{ route('dashboard.order.return.form', ['id' => $orders->id]) }}"
+                            class="w-fit shadow-lg justify-center rounded-lg bg-amber-600 px-5 py-1.5 text-center text-sm font-medium text-white hover:bg-amber-700 focus:outline-none focus:ring-4 focus:ring-amber-300">
+                            Retur
+                        </a>
+                    @endif
                 </div>
                 <button type="button"
                     class="text-white bg-success box-border border border-transparent hover:bg-success-strong focus:ring-4 focus:ring-success-medium shadow-xs font-medium leading-5 rounded-full text-sm px-5 py-1.5 focus:outline-none"
@@ -178,6 +184,11 @@
                                                     </td>
                                                     <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                                                         {{ $item->quantity }}
+                                                        @if (! $isSupplier && ($returnedByDetail->get($item->id)?->returned_qty ?? 0) > 0)
+                                                            <p class="text-xs text-amber-700">
+                                                                Diretur: {{ $returnedByDetail->get($item->id)->returned_qty }}
+                                                            </p>
+                                                        @endif
                                                     </td>
                                                     <td class="whitespace-nowrap p-4 text-sm font-normal text-gray-500">
                                                         {{ $item->uom }}

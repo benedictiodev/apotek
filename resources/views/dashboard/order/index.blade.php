@@ -194,6 +194,12 @@
                                 Lunasi
                             </a>
                           @endif
+                          @if (! $isSupplier && ($item->orders_sum_quantity ?? 0) > ($item->returned_qty ?? 0))
+                            <a href="{{ route('dashboard.order.return.form', ['id' => $item->id]) }}"
+                                class="inline-flex items-center rounded-lg bg-amber-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-amber-700 focus:ring-4 focus:ring-amber-300">
+                                Retur
+                            </a>
+                          @endif
                         {{-- @endcan --}}
                         {{-- @can('master data-produk-hapus') --}}
                           {{-- <button type="button" id="deleteProductButton"

@@ -9,6 +9,7 @@ use App\Models\MasterPaymentMethod;
 use App\Models\MasterPaymentTerm;
 use App\Models\Order;
 use App\Models\OrderDetail;
+use App\Models\OrderReturnDetail;
 use App\Models\Product;
 use App\Models\ProductDetail;
 use App\Models\ProductStock;
@@ -52,6 +53,10 @@ class OrderController extends Controller
         $data = Order::with(['Customer', 'User'])
             ->where("company_id", Auth::user()->company_id)
             ->where("status", "done");
+
+        if (!$isSupplier) {
+            $data->withSum('Orders', 'quantity')->withSum(['ReturnDetails as returned_qty'], 'quantity');
+        }
 
         if ($isSupplier) {
             if ($creditList) {
@@ -362,9 +367,23 @@ class OrderController extends Controller
 
         $isSupplier = Auth::user()->company?->isSupplier() ?? false;
 
+        $returnedByDetail = collect();
+        $hasReturnable = false;
+        if (!$isSupplier && $order) {
+            $returnedByDetail = OrderReturnDetail::query()
+                ->selectRaw('order_detail_id, SUM(quantity) as returned_qty, SUM(refund_amount) as returned_amount')
+                ->whereIn('order_detail_id', $order->Orders->pluck('id'))
+                ->groupBy('order_detail_id')
+                ->get()
+                ->keyBy('order_detail_id');
+            $hasReturnable = $order->Orders->sum('quantity') > $returnedByDetail->sum('returned_qty');
+        }
+
         return view('dashboard.order.detail', [
             'orders' => $order,
             'isSupplier' => $isSupplier,
+            'returnedByDetail' => $returnedByDetail,
+            'hasReturnable' => $hasReturnable,
         ]);
     }
 

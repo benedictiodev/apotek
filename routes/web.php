@@ -12,6 +12,7 @@ use App\Http\Controllers\MasterData\SalesController;
 use App\Http\Controllers\MasterData\SupplierController;
 use App\Http\Controllers\MasterData\UomController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OrderReturnController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchasePlanController;
 use App\Http\Controllers\SettingController;
@@ -85,6 +86,14 @@ Route::prefix("/dashboard")->middleware([
         Route::get("/credit", [OrderController::class, 'creditIndex'])->name('dashboard.order.credit');
         Route::get("/create", [OrderController::class, 'create'])->name('dashboard.order.create');
         Route::post("/store", [OrderController::class, 'store'])->name('dashboard.order.store');
+        Route::prefix("/return")->group(function () {
+            Route::get("/", [OrderReturnController::class, 'index'])->name('dashboard.order.return.index');
+            Route::get("/create", [OrderReturnController::class, 'create'])->name('dashboard.order.return.create');
+            Route::post("/store", [OrderReturnController::class, 'store'])->name('dashboard.order.return.store');
+            Route::get("/{id}/create", [OrderReturnController::class, 'create'])->name('dashboard.order.return.form');
+            Route::get("/{id}/show", [OrderReturnController::class, 'show'])->name('dashboard.order.return.show');
+            Route::get("/{id}/print", [OrderReturnController::class, 'printReceipt'])->name('dashboard.order.return.print');
+        });
         Route::get("/{id}/settle", [OrderController::class, 'settleForm'])->name('dashboard.order.settle');
         Route::post("/{id}/settle", [OrderController::class, 'settle'])->name('dashboard.order.settle.store');
         Route::get("/{id}/show", [OrderController::class, 'showDetailOrder'])->name('dashboard.order.detail');

@@ -145,6 +145,14 @@
                                     Tambah Order Baru
                                 </a>
                             </li>
+                            @if (! $isSupplierCompany)
+                                <li>
+                                    <a href="{{ route('dashboard.order.return.index') }}"
+                                        class="flex sidebar_base pl-11 group {{ str_contains(Request::route()->getName(), 'dashboard.order.return.') ? 'active_sidebar' : '' }}">
+                                        Daftar Retur
+                                    </a>
+                                </li>
+                            @endif
                             {{-- @endcan --}}
                         </ul>
                     </li>
