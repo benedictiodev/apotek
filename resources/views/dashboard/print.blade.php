@@ -137,7 +137,7 @@
 
     <p class="font-semibold text-center">TERIMA KASIH</p>
     <p class="text-xs text-center">Telah Belanja Di {{ Auth::user()->company->name }}</p>
-    <p class="text-xs text-center">Simpan struk sebagai bukti retur / tukar barang.</p>
+    <p class="text-xs text-center">Barang yang sudah dibeli tidak dapat di kembalikan/tukar.</p>
     <p class="text-center mt-2">Support by Cresca</p>
 
     <script>
